@@ -1,5 +1,15 @@
 ## Project Title: AgriConnect - A Farmer-to-Market Smart Platform
 
+### WakaTime Badges:
+20220204030 Ifti Bin Islam Mahin:
+
+20220204031 Azad Ragib Nehal:
+[![wakatime](https://wakatime.com/badge/user/c224ef0b-0d4e-4d7a-a415-3b36fd0b5fa9/project/e570f568-22e8-47d7-a735-58202d2eb7e7.svg)](https://wakatime.com/badge/user/c224ef0b-0d4e-4d7a-a415-3b36fd0b5fa9/project/e570f568-22e8-47d7-a735-58202d2eb7e7)
+
+20220204033 Arhan Tibro:
+
+20220204046 Nusrat Jarin Eitu:
+
 ### Project Description: AgriConnect aims to bridge the gap between farmers and the marketplace by eliminating exploitative middlemen and enabling direct interaction with both consumers and wholesalers. It also leverages AI to offer smart agricultural consultation, empowering farmers to improve their yield, tackle diseases, and stay informed about the market and technological advancements in agriculture.
 
 ---
