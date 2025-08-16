@@ -7,6 +7,7 @@
 [![wakatime](https://wakatime.com/badge/user/c224ef0b-0d4e-4d7a-a415-3b36fd0b5fa9/project/e570f568-22e8-47d7-a735-58202d2eb7e7.svg)](https://wakatime.com/badge/user/c224ef0b-0d4e-4d7a-a415-3b36fd0b5fa9/project/e570f568-22e8-47d7-a735-58202d2eb7e7)
 
 20220204033 Arhan Tibro:
+[![wakatime](https://wakatime.com/badge/user/223b2895-cb7c-40e8-8fc1-5044ae99e262/project/c7a701d0-4bd9-416d-ba4b-926aeaff2074.svg)](https://wakatime.com/badge/user/223b2895-cb7c-40e8-8fc1-5044ae99e262/project/c7a701d0-4bd9-416d-ba4b-926aeaff2074)
 
 20220204046 Nusrat Jarin Eitu:
 
