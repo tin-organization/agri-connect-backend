@@ -20,8 +20,7 @@ Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
     return $request->user();
 });
 
-// Registration route
-Route::post('/register', [RegisteredUserController::class, 'store']);
+require __DIR__.'/user.php';
 
 
 
