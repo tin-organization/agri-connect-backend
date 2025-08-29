@@ -47,9 +47,11 @@ class userController extends Controller
             return response()->json(['error' => 'Invalid Credentials'], 401);
         }
 
+        $user = auth()->user();
         return response()->json([
             'message' => 'Login successful',
-            'token'   => $token
+            'token'   => $token,
+            'user'    => $user
         ], 200);
     }
 
