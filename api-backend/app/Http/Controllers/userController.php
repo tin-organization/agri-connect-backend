@@ -52,12 +52,6 @@ class userController extends Controller
             'message' => 'Login successful',
             'token'   => $token,
             'user'    => $user
-
-
-        return response()->json([
-            'message' => 'Login successful',
-            'token'   => $token
-
         ], 200);
     }
 
