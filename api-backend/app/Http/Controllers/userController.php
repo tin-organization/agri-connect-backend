@@ -46,11 +46,18 @@ class userController extends Controller
         if (!$token = JWTAuth::attempt($credentials)) {
             return response()->json(['error' => 'Invalid Credentials'], 401);
         }
+
         $user = auth()->user();
         return response()->json([
             'message' => 'Login successful',
             'token'   => $token,
             'user'    => $user
+
+
+        return response()->json([
+            'message' => 'Login successful',
+            'token'   => $token
+
         ], 200);
     }
 
