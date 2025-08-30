@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Validator;
 use App\Models\User;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 
-class userController extends Controller
+class UserController extends Controller
 {
     // Register
     public function register(Request $request)
@@ -61,7 +61,7 @@ class userController extends Controller
         return response()->json(auth()->user());
     }
 
-    // Update profile (nid and location)
+    // Update profile
     public function updateProfile(Request $request)
     {
         $user = auth()->user();
