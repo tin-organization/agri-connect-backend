@@ -8,12 +8,15 @@ use App\Models\User;
 use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 use Illuminate\Support\Facades\Auth;
 
+
 class BlogController extends Controller
 {
     // List all blogs with pagination and filtering
     public function index(Request $request)
     {
+
         $query = Blog::with('user'); // eager load user
+
 
         if ($request->filled('category')) {
             $query->where('category', $request->category);
@@ -33,6 +36,7 @@ class BlogController extends Controller
             $query->where('user_id', $request->user_id);
         }
 
+
         $blogs = $query->latest()->paginate($request->get('per_page', 10));
 
         return response()->json($blogs);
@@ -41,7 +45,9 @@ class BlogController extends Controller
     // Show single blog
     public function show($id)
     {
+
         $blog = Blog::with('user')->findOrFail($id);
+
         return response()->json($blog);
     }
 
@@ -52,6 +58,8 @@ class BlogController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'required|string|min:10',
             'category' => 'required|in:Market Update,Farming Tips,Policy Update,Weather Update,Disease Alert',
+
+
             'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
         ]);
 
@@ -62,14 +70,17 @@ class BlogController extends Controller
 
         $validated['image_url'] = $uploaded->getSecurePath();
         $validated['public_id'] = $uploaded->getPublicId();
+
         $validated['user_id'] = Auth::id(); // set logged in user as author
         $validated['blogger_name'] = Auth::user()->name; // set blogger name
+
 
         $blog = Blog::create($validated);
 
         return response()->json([
             'message' => 'Blog created successfully!',
             'data' => $blog->load('user')
+
         ], 201);
     }
 
@@ -82,6 +93,8 @@ class BlogController extends Controller
             'title' => 'sometimes|string|max:255',
             'description' => 'sometimes|string|min:10',
             'category' => 'sometimes|in:Market Update,Farming Tips,Policy Update,Weather Update,Disease Alert',
+
+
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ]);
 
@@ -101,7 +114,9 @@ class BlogController extends Controller
 
         return response()->json([
             'message' => 'Blog updated successfully!',
+
             'data' => $blog->fresh()->load('user')
+
         ]);
     }
 
@@ -122,7 +137,9 @@ class BlogController extends Controller
     // Blogs by category
     public function getByCategory($category)
     {
+
         $blogs = Blog::with('user')->where('category', $category)->latest()->paginate(10);
+
         return response()->json($blogs);
     }
 
@@ -138,7 +155,9 @@ class BlogController extends Controller
     // Recent blogs
     public function getRecent($limit = 5)
     {
+
         $blogs = Blog::with('user')->latest()->limit($limit)->get();
+
         return response()->json($blogs);
     }
 }
