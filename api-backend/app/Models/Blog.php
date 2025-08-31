@@ -14,6 +14,11 @@ class Blog extends Model
         'category',
         'image_url',
         'public_id',
-        'blogger_name',
+        'user_id',
+        'blogger_name'
     ];
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }
