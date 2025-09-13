@@ -3,11 +3,96 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use App\Models\Consultation;
 
 class ConsultationController extends Controller
 {
+    /**
+     * Display a listing of the consultations (READ ALL).
+     */
+    public function index()
+    {
+        return response()->json(
+            Consultation::latest()->get()
+        );
+    }
+
+    /**
+     * Store a newly created consultation in storage (CREATE).
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'crop_type' => 'required|string',
+            'issue_type' => 'required|string',
+            'problem_description' => 'required|string',
+            'title' => 'required|string',
+            'recommendation' => 'required|string',
+        ]);
+
+        $consultation = Consultation::create($validated);
+
+        return response()->json($consultation, 201);
+    }
+
+    /**
+     * Display the specified consultation (READ ONE).
+     */
+    public function show(string $id)
+    {
+        $consultation = Consultation::find($id);
+
+        if (!$consultation) {
+            return response()->json(['message' => 'Consultation not found'], 404);
+        }
+
+        return response()->json($consultation);
+    }
+
+    /**
+     * Update the specified consultation in storage (UPDATE).
+     */
+    public function update(Request $request, string $id)
+    {
+        $consultation = Consultation::find($id);
+
+        if (!$consultation) {
+            return response()->json(['message' => 'Consultation not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'crop_type' => 'sometimes|string',
+            'issue_type' => 'sometimes|string',
+            'problem_description' => 'sometimes|string',
+            'title' => 'sometimes|string',
+            'recommendation' => 'sometimes|string',
+        ]);
+
+        $consultation->update($validated);
+
+        return response()->json($consultation);
+    }
+
+    /**
+     * Remove the specified consultation from storage (DELETE).
+     */
+    public function destroy(string $id)
+    {
+        $consultation = Consultation::find($id);
+
+        if (!$consultation) {
+            return response()->json(['message' => 'Consultation not found'], 404);
+        }
+
+        $consultation->delete();
+
+        return response()->json(['message' => 'Consultation deleted successfully']);
+    }
+
+
+    /**
+     * Generate a consultation using Gemini AI (SPECIAL CREATE).
+     */
     public function generate(Request $request)
     {
         $validated = $request->validate([
@@ -27,7 +112,7 @@ class ConsultationController extends Controller
           \"recommendation\": \"detailed recommendation\"
         }";
 
-        $response = Http::withHeaders([
+        $response = \Http::withHeaders([
             'Content-Type' => 'application/json',
             'x-goog-api-key' => env('GEMINI_API_KEY'),
         ])->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent", [
@@ -48,7 +133,6 @@ class ConsultationController extends Controller
         $title = $parsed['title'] ?? 'Untitled';
         $recommendation = $parsed['recommendation'] ?? $text;
 
-        // Save in DB
         $consultation = Consultation::create([
             'crop_type' => $validated['cropType'],
             'issue_type' => $validated['issueType'],
@@ -60,37 +144,15 @@ class ConsultationController extends Controller
         return response()->json($consultation);
     }
 
-    public function index()
+    public function myConsultations(Request $request)
     {
-        return Consultation::latest()->get();
+        $userId = $request->user()->id;
+
+        $consultations = Consultation::where('user_id', $userId)
+            ->latest()
+            ->get();
+
+        return response()->json($consultations);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
-    }
 }
