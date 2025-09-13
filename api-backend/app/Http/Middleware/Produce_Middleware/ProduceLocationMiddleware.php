@@ -1,6 +1,7 @@
 <?php
 
-namespace App\Http\Middleware;
+namespace App\Http\Middleware\Produce_Middleware;
+
 
 use App\Models\Produce;
 use Closure;

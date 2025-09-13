@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Middleware;
+namespace App\Http\Middleware\Produce_Middleware;
 
 use Carbon\Carbon;
 use Closure;
@@ -15,11 +15,11 @@ class ProduceValidationMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
-        // Define validation rules based on Produce model
+        // Define validation rules
         $rules = [
             'title' => 'required|string|max:255',
-            'image_urls' => 'required|array|min:1',
-            'image_urls.*' => 'url',
+            'images' => 'required|array|min:1|max:5',            // <-- files
+            'images.*' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120', // max 5MB per image
             'description' => 'required|string|min:10',
             'category' => 'required|string|in:fruits,vegetables,grains,herbs,dairy,meat',
             'price' => 'required|numeric|min:0.01|max:999999.99',
@@ -32,8 +32,10 @@ class ProduceValidationMiddleware
         // Custom messages
         $messages = [
             'title.required' => 'Produce title is required',
-            'image_urls.required' => 'At least one image URL is required',
-            'image_urls.*.url' => 'Each image URL must be valid',
+            'images.required' => 'At least one image is required',
+            'images.*.image' => 'Each uploaded file must be a valid image',
+            'images.*.mimes' => 'Images must be jpeg, png, jpg, gif, or webp',
+            'images.*.max' => 'Each image must be no larger than 5MB',
             'description.min' => 'Description must be at least 10 characters',
             'category.in' => 'Category must be one of: fruits, vegetables, grains, herbs, dairy, meat',
             'price.min' => 'Price must be at least 0.01',
@@ -50,11 +52,10 @@ class ProduceValidationMiddleware
             ], 422);
         }
 
-        // Additional business logic validation
+        // Additional business logic: warn if produce is older than 30 days
         $harvestDate = Carbon::parse($request->harvest_date);
         $daysSinceHarvest = $harvestDate->diffInDays(Carbon::now());
 
-        // Warn if produce is very old
         if ($daysSinceHarvest > 30) {
             return response()->json([
                 'error' => 'Produce harvested more than 30 days ago may not be fresh',

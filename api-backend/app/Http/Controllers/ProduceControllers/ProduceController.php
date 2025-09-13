@@ -1,11 +1,15 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\ProduceControllers;
 
+use App\Http\Controllers\Controller;
 use App\Models\Produce;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
+use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
+use Illuminate\Support\Facades\DB;
+
 
 class ProduceController extends Controller
 {
@@ -39,19 +43,18 @@ class ProduceController extends Controller
 
             // Paginate results
             $perPage = $request->get('per_page', 15);
-            $produces = $query->paginate($perPage);
+            $produce = $query->paginate($perPage);
 
             return response()->json([
                 'success' => true,
-                'data' => $produces->items(),
+                'data' => $produce->items(),
                 'pagination' => [
-                    'current_page' => $produces->currentPage(),
-                    'per_page' => $produces->perPage(),
-                    'total' => $produces->total(),
-                    'last_page' => $produces->lastPage(),
+                    'current_page' => $produce->currentPage(),
+                    'per_page' => $produce->perPage(),
+                    'total' => $produce->total(),
+                    'last_page' => $produce->lastPage(),
                 ]
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -69,8 +72,8 @@ class ProduceController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'title' => 'required|string|max:255',
-                'image_urls' => 'required|array|min:1',
-                'image_urls.*' => 'url',
+                'images' => 'required|array|min:1|max:5',
+                'images.*' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
                 'description' => 'required|string|min:10',
                 'category' => 'required|string|in:fruits,vegetables,grains,herbs,dairy,meat',
                 'price' => 'required|numeric|min:0.01|max:999999.99',
@@ -88,9 +91,21 @@ class ProduceController extends Controller
                 ], 422);
             }
 
+            $uploadedUrls = [];
+            if ($request->hasFile('images')) {
+                foreach ($request->file('images') as $image) {
+                    $uploadedFileUrl = cloudinary()->upload(
+                        $image->getRealPath(),
+                        ['folder' => 'produces']
+                    )->getSecurePath();
+
+                    $uploadedUrls[] = $uploadedFileUrl;
+                }
+            }
+
             $produce = Produce::create([
                 'title' => $request->title,
-                'image_urls' => $request->image_urls,
+                'image_urls' => $uploadedUrls,
                 'description' => $request->description,
                 'category' => $request->category,
                 'price' => $request->price,
@@ -106,7 +121,6 @@ class ProduceController extends Controller
                 'message' => 'Produce created successfully',
                 'data' => $produce->load('user')
             ], 201);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -115,6 +129,7 @@ class ProduceController extends Controller
             ], 500);
         }
     }
+
 
     /**
      * Display the specified resource.
@@ -126,7 +141,6 @@ class ProduceController extends Controller
                 'success' => true,
                 'data' => $produce->load('user')
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -143,7 +157,7 @@ class ProduceController extends Controller
     {
         try {
             // Check ownership via middleware, but double-check here for safety
-            if ($produce->user_id !== auth()->id()) {
+            if ($produce->user_id !== users()->id()) {
                 return response()->json([
                     'success' => false,
                     'error' => 'Unauthorized. You can only update your own produce.'
@@ -178,7 +192,6 @@ class ProduceController extends Controller
                 'message' => 'Produce updated successfully',
                 'data' => $produce->fresh()->load('user')
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -195,7 +208,7 @@ class ProduceController extends Controller
     {
         try {
             // Check ownership
-            if ($produce->user_id !== auth()->id()) {
+            if ($produce->user_id !== users()->id()) {
                 return response()->json([
                     'success' => false,
                     'error' => 'Unauthorized. You can only delete your own produce.'
@@ -208,7 +221,6 @@ class ProduceController extends Controller
                 'success' => true,
                 'message' => 'Produce deleted successfully'
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -224,7 +236,7 @@ class ProduceController extends Controller
     public function myProduces(Request $request): JsonResponse
     {
         try {
-            $query = Produce::where('user_id', auth()->id())->with('user');
+            $query = Produce::where('user_id', users()->id())->with('user');
 
             // Filter by category
             if ($request->has('category')) {
@@ -243,23 +255,131 @@ class ProduceController extends Controller
 
             // Paginate results
             $perPage = $request->get('per_page', 15);
-            $produces = $query->paginate($perPage);
+            $produce = $query->paginate($perPage);
 
             return response()->json([
                 'success' => true,
-                'data' => $produces->items(),
+                'data' => $produce->items(),
                 'pagination' => [
-                    'current_page' => $produces->currentPage(),
-                    'per_page' => $produces->perPage(),
-                    'total' => $produces->total(),
-                    'last_page' => $produces->lastPage(),
+                    'current_page' => $produce->currentPage(),
+                    'per_page' => $produce->perPage(),
+                    'total' => $produce->total(),
+                    'last_page' => $produce->lastPage(),
                 ]
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
                 'error' => 'Failed to fetch your produces',
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Add images to existing produce.
+     */
+    public function addImages(Request $request, Produce $produce): JsonResponse
+    {
+        try {
+            // Ownership check
+            if ($produce->user_id !== auth()->id()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Unauthorized. You can only modify your own produce.'
+                ], 403);
+            }
+
+            $validator = Validator::make($request->all(), [
+                'images' => 'required|array|min:1|max:5',
+                'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Validation failed',
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+
+            $currentImages = $produce->image_urls ?? [];
+            if (count($currentImages) + count($request->file('images')) > 5) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'You can only have a maximum of 5 images per produce.'
+                ], 422);
+            }
+
+            foreach ($request->file('images') as $image) {
+                $uploadedFileUrl = cloudinary()->upload(
+                    $image->getRealPath(),
+                    ['folder' => 'produces']
+                )->getSecurePath();
+
+                $currentImages[] = $uploadedFileUrl;
+            }
+
+            $produce->update(['image_urls' => $currentImages]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Images added successfully',
+                'data' => $produce->fresh()->load('user')
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Failed to add images',
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Remove images from existing produce.
+     */
+    public function removeImages(Request $request, Produce $produce): JsonResponse
+    {
+        try {
+            // Ownership check
+            if ($produce->user_id !== auth()->id()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Unauthorized. You can only modify your own produce.'
+                ], 403);
+            }
+
+            $validator = Validator::make($request->all(), [
+                'image_urls' => 'required|array|min:1',
+                'image_urls.*' => 'url'
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Validation failed',
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+
+            $currentImages = $produce->image_urls ?? [];
+            $toRemove = $request->image_urls;
+
+            // Filter out removed images
+            $newImages = array_values(array_diff($currentImages, $toRemove));
+
+            $produce->update(['image_urls' => $newImages]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Images removed successfully',
+                'data' => $produce->fresh()->load('user')
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Failed to remove images',
                 'message' => $e->getMessage()
             ], 500);
         }

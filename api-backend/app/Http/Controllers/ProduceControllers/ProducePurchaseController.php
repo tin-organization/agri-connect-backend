@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\ProduceControllers; 
 
 use App\Models\Produce;
 use Illuminate\Http\Request;
@@ -36,7 +36,6 @@ class ProducePurchaseController extends Controller
                     'total_price' => $produce->price * $requestedQuantity
                 ]
             ]);
-
         } catch (\Exception $e) {
             DB::rollBack();
             return response()->json([
@@ -60,7 +59,6 @@ class ProducePurchaseController extends Controller
                 'message' => 'Purchase history endpoint',
                 'data' => []
             ]);
-
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
