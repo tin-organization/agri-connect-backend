@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use App\Http\Controllers\ConsultationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -22,6 +23,9 @@ Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
 
 // Registration route
 Route::post('/register', [RegisteredUserController::class, 'store']);
+//Route::post('/consultation', [ConsultationController::class, 'generate']);
+//Route::get('/consultations', [ConsultationController::class, 'index']);
+
 
 
 
