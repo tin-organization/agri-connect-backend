@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('nid')->unique()->after('password');
+            $table->string('nid')->nullable()->unique()->after('password');
             $table->string('location')->nullable()->after('nid');
         });
     }
