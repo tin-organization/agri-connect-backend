@@ -2,8 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Auth\RegisteredUserController;
-use Illuminate\Foundation\Auth\EmailVerificationRequest;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -20,6 +19,12 @@ Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
     return $request->user();
 });
 
-require __DIR__ . '/user.php';
-require __DIR__ . '/blog.php';
+
+require __DIR__.'/user.php';
+require __DIR__.'/blog.php';
+require __DIR__.'/consultation.php';
 require __DIR__ . '/produce.php';
+
+
+
+
