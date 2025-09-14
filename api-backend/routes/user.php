@@ -10,4 +10,5 @@ Route::middleware('user.jwt')->group(function () {
     Route::get('/profile', [UserController::class, 'profile']);
     Route::put('/profile/update', [UserController::class, 'updateProfile']);
     Route::post('/logout', [UserController::class, 'logout']);
+
 });
