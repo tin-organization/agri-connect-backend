@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Consultation;
+use Illuminate\Support\Facades\Http;
 
 class ConsultationController extends Controller
 {
@@ -112,7 +113,7 @@ class ConsultationController extends Controller
           \"recommendation\": \"detailed recommendation\"
         }";
 
-        $response = \Http::withHeaders([
+        $response = Http::withHeaders([
             'Content-Type' => 'application/json',
             'x-goog-api-key' => env('GEMINI_API_KEY'),
         ])->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent", [
