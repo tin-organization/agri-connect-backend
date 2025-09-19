@@ -17,7 +17,8 @@ return new class extends Migration
             $table->string('issue_type');
             $table->text('problem_description');
             $table->string('title'); // AI generated title
-            $table->longText('recommendation'); // AI generated recommendation
+            $table->text('recommendation'); // AI generated recommendation
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');//user who created the consultation
             $table->timestamps();
         });
     }
