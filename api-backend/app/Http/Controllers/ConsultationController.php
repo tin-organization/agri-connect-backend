@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Consultation;
+
 use Illuminate\Support\Facades\Auth;
+
 use Illuminate\Support\Facades\Http;
 
 class ConsultationController extends Controller
 {
     /**
+
      * Display a listing of the user's consultations.
      */
     public function index(Request $request)
@@ -36,6 +39,7 @@ class ConsultationController extends Controller
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
 
+
         $validated = $request->validate([
             'crop_type' => 'required|string',
             'issue_type' => 'required|string',
@@ -44,30 +48,36 @@ class ConsultationController extends Controller
             'recommendation' => 'required|string',
         ]);
 
+
         $consultation = $user->consultations()->create($validated);
+
 
         return response()->json($consultation, 201);
     }
 
     /**
+
      * Display the specified consultation.
      */
     public function show(Request $request, Consultation $consultation)
     {
         if ($consultation->user_id !== $request->user()->id) {
             return response()->json(['message' => 'Unauthorized'], 403);
+
         }
 
         return response()->json($consultation);
     }
 
     /**
+
      * Update the specified consultation.
      */
     public function update(Request $request, Consultation $consultation)
     {
         if ($consultation->user_id !== $request->user()->id) {
             return response()->json(['message' => 'Unauthorized'], 403);
+
         }
 
         $validated = $request->validate([
@@ -84,18 +94,21 @@ class ConsultationController extends Controller
     }
 
     /**
+
      * Remove the specified consultation.
      */
     public function destroy(Request $request, Consultation $consultation)
     {
         if ($consultation->user_id !== $request->user()->id) {
             return response()->json(['message' => 'Unauthorized'], 403);
+
         }
 
         $consultation->delete();
 
         return response()->json(['message' => 'Consultation deleted successfully']);
     }
+
 
     /**
      * Generate a consultation using Gemini AI.
@@ -106,6 +119,7 @@ class ConsultationController extends Controller
         if (!$user) {
             return response()->json(['message' => 'Unauthenticated'], 401);
         }
+
 
         $validated = $request->validate([
             'cropType' => 'required|string',
@@ -118,7 +132,9 @@ class ConsultationController extends Controller
         Issue: {$validated['issueType']}
         Problem: {$validated['problemDescription']}
         
+
         Return ONLY a valid JSON object, no markdown, no extra text:
+
         {
           \"title\": \"short problem title\",
           \"recommendation\": \"detailed recommendation\"
@@ -140,6 +156,7 @@ class ConsultationController extends Controller
         $result = $response->json();
         $text = $result['candidates'][0]['content']['parts'][0]['text'] ?? '';
 
+
         $cleanedText = preg_replace('/```(json)?/i', '', $text);
         $cleanedText = trim($cleanedText);
 
@@ -149,6 +166,7 @@ class ConsultationController extends Controller
         $recommendation = $parsed['recommendation'] ?? $cleanedText;
 
         $consultation = $user->consultations()->create([
+
             'crop_type' => $validated['cropType'],
             'issue_type' => $validated['issueType'],
             'problem_description' => $validated['problemDescription'],
@@ -158,4 +176,6 @@ class ConsultationController extends Controller
 
         return response()->json($consultation);
     }
+
 }
+

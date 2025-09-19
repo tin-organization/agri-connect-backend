@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ConsultationController;
 
+
 // Public routes (if any)
 //Route::get('/consultations/public', [ConsultationController::class, 'index']); // optional public view
 
@@ -16,4 +17,5 @@ Route::middleware(['user.jwt'])->group(function () {
     Route::get('/consultations/{consultation}', [ConsultationController::class, 'show']);
     Route::put('/consultations/{consultation}', [ConsultationController::class, 'update']);
     Route::delete('/consultations/{consultation}', [ConsultationController::class, 'destroy']);
+
 });
