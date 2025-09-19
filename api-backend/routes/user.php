@@ -12,3 +12,4 @@ Route::middleware('user.jwt')->group(function () {
     Route::post('/logout', [UserController::class, 'logout']);
 
 });
+
