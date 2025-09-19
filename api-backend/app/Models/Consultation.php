@@ -10,10 +10,20 @@ class Consultation extends Model
     use HasFactory;
 
      protected $fillable = [
+
+        'user_id',
+
         'crop_type',
         'issue_type',
         'problem_description',
         'title',
         'recommendation',
     ];
+
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
 }
