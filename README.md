@@ -12,6 +12,7 @@
 [![wakatime](https://wakatime.com/badge/user/223b2895-cb7c-40e8-8fc1-5044ae99e262/project/c7a701d0-4bd9-416d-ba4b-926aeaff2074.svg)](https://wakatime.com/badge/user/223b2895-cb7c-40e8-8fc1-5044ae99e262/project/c7a701d0-4bd9-416d-ba4b-926aeaff2074)
 
 20220204046 Nusrat Jarin Eitu:
+[![wakatime](https://wakatime.com/badge/user/1d630db6-5c76-48b8-a4bb-ca94cb05103d/project/c6b7fab3-d34d-4a8d-9498-0ca50e63d32e.svg)](https://wakatime.com/badge/user/1d630db6-5c76-48b8-a4bb-ca94cb05103d/project/c6b7fab3-d34d-4a8d-9498-0ca50e63d32e)
 
 ### Project Description: AgriConnect aims to bridge the gap between farmers and the marketplace by eliminating exploitative middlemen and enabling direct interaction with both consumers and wholesalers. It also leverages AI to offer smart agricultural consultation, empowering farmers to improve their yield, tackle diseases, and stay informed about the market and technological advancements in agriculture.
 
