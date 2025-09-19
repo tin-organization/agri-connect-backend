@@ -72,7 +72,9 @@ class UserController extends Controller
         ]);
     }
 
-    // Logout
+    
+    
+    //logout
     public function logout()
     {
         auth()->logout();
