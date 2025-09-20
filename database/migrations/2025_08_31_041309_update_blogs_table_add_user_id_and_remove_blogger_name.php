@@ -23,7 +23,10 @@ return new class extends Migration
     {
         Schema::table('blogs', function (Blueprint $table) {
             // Rollback: add blogger_name back
-            $table->string('blogger_name');
+
+            $table->string('blogger_name')->nullable();
+
+
 
             // Drop user_id foreign key
             $table->dropForeign(['user_id']);

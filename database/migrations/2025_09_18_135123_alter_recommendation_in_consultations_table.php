@@ -13,7 +13,9 @@ return new class extends Migration
     {
         Schema::table('consultations', function (Blueprint $table) {
             //
-             $table->text('recommendation')->change();
+
+            $table->text('recommendation')->change();
+
             $table->text('problem_description')->change();
         });
     }
@@ -25,8 +27,9 @@ return new class extends Migration
     {
         Schema::table('consultations', function (Blueprint $table) {
             //
-            $table->string('recommendation', 255)->change();
-            $table->string('problem_description', 255)->change();
+            $table->text('recommendation')->change();
+            $table->text('problem_description')->change();
+
         });
     }
 };

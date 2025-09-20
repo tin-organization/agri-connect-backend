@@ -31,6 +31,11 @@ class UserController extends Controller
 
         $token = JWTAuth::fromUser($user);
 
+        $user->update([
+            'jwt_token' => $token,
+        ]);
+
+
         return response()->json([
             'message' => 'User registered successfully',
             'user'    => $user,
@@ -65,10 +70,33 @@ class UserController extends Controller
     public function updateProfile(Request $request)
     {
         $user = auth()->user();
-        $user->update($request->only(['nid', 'location']));
+
+
+        $validator = validator::make($request->all(), [
+
+            'location' => 'nullable|string|max:500',
+            'nid' => 'nullable|string|max:25',
+            
+        ]);
+
+        if($validator->fails()) {
+            return response()->json($validator->errors(),422);
+        }
+
+        
+
+        // Update other fields
+        $user->update([
+
+            'nid' => $request->input('nid', $user->nid),
+            'location' => $request->input('location', $user->location),
+            
+        ]);
+
         return response()->json([
-            'message' => 'Profile updated',
-            'user'    => $user
+            'message' => 'Profile updated successfully',
+            'user' => $user,
+
         ]);
     }
 

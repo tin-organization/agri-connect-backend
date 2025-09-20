@@ -1,5 +1,7 @@
 <?php
 
+
+use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -23,7 +25,9 @@ Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
 require __DIR__.'/user.php';
 require __DIR__.'/blog.php';
 require __DIR__.'/consultation.php';
-require __DIR__ . '/produce.php';
+require __DIR__.'/produce.php';
+require __DIR__.'/equipment.php';
+
 
 
 
