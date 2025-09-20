@@ -1,5 +1,6 @@
 <?php
 
+
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,7 @@ require __DIR__.'/blog.php';
 require __DIR__.'/consultation.php';
 require __DIR__.'/produce.php';
 require __DIR__.'/equipment.php';
+
 
 
 

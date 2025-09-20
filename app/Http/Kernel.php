@@ -71,8 +71,10 @@ class Kernel extends HttpKernel
         'produce_availability' => \App\Http\Middleware\Produce_Middleware\ProduceAvailabilityMiddleware::class,
         'produce_location' => \App\Http\Middleware\Produce_Middleware\ProduceLocationMiddleware::class,
         'produce_ownership' => \App\Http\Middleware\Produce_Middleware\ProduceOwnershipMiddleware::class,
+
         'produce_validation' => \App\Http\Middleware\Produce_Middleware\ProduceValidationMiddleware::class,
         'equipment_validation' => \App\Http\Middleware\EquipmentValidationMiddleware::class
+
 
     ];
     
