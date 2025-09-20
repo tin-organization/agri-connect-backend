@@ -14,6 +14,7 @@ class Equipment extends Model
 
     protected $fillable = [
         'title',
+        'image_urls',      
         'category',        // Tractor, Harvester, etc.
         'type',            // For rent, for sale
         'condition',       // New, Like New, Used, For Parts
@@ -25,6 +26,7 @@ class Equipment extends Model
     ];
 
     protected $casts = [
+        'image_urls' => 'array',   
         'price' => 'decimal:2',
         'manufacturing_date' => 'date',
         'user_id' => 'integer',
@@ -68,5 +70,15 @@ class Equipment extends Model
     public function scopeByLocation($query, $location)
     {
         return $query->where('location', 'like', '%' . $location . '%');
+    }
+
+    /**
+     * Get the first image URL or return null.
+     */
+    public function getFirstImageUrlAttribute()
+    {
+        return is_array($this->image_urls) && count($this->image_urls) > 0
+            ? $this->image_urls[0]
+            : null;
     }
 }

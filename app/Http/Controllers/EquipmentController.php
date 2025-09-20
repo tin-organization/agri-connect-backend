@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Http\Controllers\EquipmentControllers;
+namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Equipment;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
+use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 
 class EquipmentController extends Controller
 {
@@ -79,13 +80,15 @@ class EquipmentController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'title' => 'required|string|max:255',
-                'category' => 'required|string|in:Tractor,Harvester,Tillage Equipment,Seeding Equipment,Irrigation',
+                'category' => 'required|string|in:tractor,harvester,tillage,seeding,irrigation',
                 'type' => 'required|string|in:for rent,for sale',
-                'condition' => 'required|string|in:New,Like New,Used,For Parts',
+                'condition' => 'required|string|in:new,like new,used,for parts',
                 'description' => 'required|string|min:10',
                 'price' => 'required|numeric|min:0.01|max:999999.99',
                 'location' => 'required|string|max:255',
                 'manufacturing_date' => 'required|date|before_or_equal:today',
+                'images' => 'required|array|min:1|max:5',
+                'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
             ]);
 
             if ($validator->fails()) {
@@ -94,6 +97,18 @@ class EquipmentController extends Controller
                     'error' => 'Validation failed',
                     'errors' => $validator->errors()
                 ], 422);
+            }
+
+            $uploadedUrls = [];
+            if ($request->hasFile('images')) {
+                foreach ($request->file('images') as $image) {
+                    $uploadedFileUrl = cloudinary()->upload(
+                        $image->getRealPath(),
+                        ['folder' => 'equipment']
+                    )->getSecurePath();
+
+                    $uploadedUrls[] = $uploadedFileUrl;
+                }
             }
 
             $equipment = Equipment::create([
@@ -106,6 +121,7 @@ class EquipmentController extends Controller
                 'location' => $request->location,
                 'manufacturing_date' => $request->manufacturing_date,
                 'user_id' => auth()->id(),
+                'image_urls' => $uploadedUrls,
             ]);
 
             return response()->json([
@@ -163,6 +179,8 @@ class EquipmentController extends Controller
                 'price' => 'sometimes|required|numeric|min:0.01|max:999999.99',
                 'location' => 'sometimes|required|string|max:255',
                 'manufacturing_date' => 'sometimes|required|date|before_or_equal:today',
+                'images' => 'sometimes|array|min:1|max:5',
+                'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
             ]);
 
             if ($validator->fails()) {
@@ -173,7 +191,22 @@ class EquipmentController extends Controller
                 ], 422);
             }
 
-            $equipment->update($request->all());
+            $updateData = $request->except('images');
+
+            if ($request->hasFile('images')) {
+                $uploadedUrls = $equipment->image_urls ?? [];
+                foreach ($request->file('images') as $image) {
+                    $uploadedFileUrl = cloudinary()->upload(
+                        $image->getRealPath(),
+                        ['folder' => 'equipment']
+                    )->getSecurePath();
+
+                    $uploadedUrls[] = $uploadedFileUrl;
+                }
+                $updateData['image_urls'] = $uploadedUrls;
+            }
+
+            $equipment->update($updateData);
 
             return response()->json([
                 'success' => true,

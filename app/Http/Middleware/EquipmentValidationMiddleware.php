@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Middleware\Equipment_Middleware;
+namespace App\Http\Middleware;
 
 use Carbon\Carbon;
 use Closure;
