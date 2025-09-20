@@ -15,11 +15,8 @@ class User extends Authenticatable implements JWTSubject
         'name',
         'email',
         'password',
-        'jwt_token',   // saves the registered JWT token
-        'phone',
         'nid',
         'location',
-        'profile_picture_url',
     ];
 
     protected $hidden = [
