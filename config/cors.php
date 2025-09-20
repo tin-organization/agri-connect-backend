@@ -21,7 +21,7 @@ return [
 
     'allowed_origins' => [
         'http://localhost:5173',
-        'https://agri-connect-test1.vercel.app',
+        'https://agri-connect-opal.vercel.app'
     ],
 
 
