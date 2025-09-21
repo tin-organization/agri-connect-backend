@@ -61,7 +61,6 @@ It also leverages AI to offer smart agricultural consultation, empowering farmer
 - AI assists farmers by diagnosing crop issues via text input.
 - Agri-blog keeps farmers updated with news, trends, and seasonal advice.
 
-_(Diagram can be added here if available.)_
 
 ---
 
@@ -87,6 +86,8 @@ _(Diagram can be added here if available.)_
 
 ## 5. System Architecture
 
+![System Architecture](https://imgur.com/6VfYa4T.png)
+
 ---
 
 ## 6. Setup Guidelines
@@ -96,7 +97,6 @@ _(Diagram can be added here if available.)_
 ```bash
 # Clone the repository
 git clone https://github.com/tin-organization/agri-connect-backend.git
-cd backend
 
 # Install dependencies
 composer install
@@ -112,7 +112,6 @@ php artisan serve
 ### Frontend
 
 ```bash
-cd frontend
 # Clone the repository
 git clone https://github.com/MoonRise1080/agri-connect-frontend.git
 # Install dependencies
@@ -133,8 +132,8 @@ npm run dev
 - Start backend (`php artisan serve`)
 - Start frontend (`npm run dev`)
 - Access the app via browser at `http://localhost:5173`
-
-_(Insert live deployed link if applicable)_
+- [Deployed Frontend Link](https://agri-connect-sooty.vercel.app/)
+- [Deployed Backend Link](https://agri-connect-backend-md6c.onrender.com)
 
 ---
 
@@ -149,13 +148,26 @@ _(Insert live deployed link if applicable)_
 
 ## 9. Contribution Table
 
+Distribution:
+Example: feature percentage = frontend percentage + backend percentage\
+Deploy = 7.5 + 7.5 = 15\
+Authentication = 7.5 + 7.5 = 15\
+Produce Page = 7.5 + 7.5 = 15\
+Equipment Page = 7.5 + 7.5 = 15\
+Blog = 7.5 + 7.5 = 15\
+AI Consultation = 7.5 + 7.5 = 15\
+Profile = 2.5 + 2.5 = 5\
+Debug = 5\
+Total = 100
+
+
+
 | Metric                        | Total | Backend | Frontend | Ifti | Azad | Arhan | Eitu |
 | ----------------------------- | ----- | ------- | -------- | ---- | ---- | ----- | ---- |
-| Issues Solved                 |       |         |          |      |      |       |      |
-| WakaTime Contribution (Hours) |       |         |          |      |      |       |      |
-| Percent Contribution (%)      |       |         |          |      |      |       |      |
+| Issues Solved                 |   14  |    7    |     7    |  3   |   4  |   4   |  3   |
+| WakaTime Contribution (Hours) |  99   |    47   |     52   |  17  |   26 |   35  |  22  |
+| Percent Contribution (%)      |   100 |    47.47|     52.53|19.75 | 33.75| 33.75 | 12.75|
 
-_(Fill in with actual contribution data later.)_
 
 ---
 
@@ -163,13 +175,20 @@ _(Fill in with actual contribution data later.)_
 
 - Figma UI Design: [Link](https://www.figma.com/make/NQOyqpoUTy7g4DYGFnFIky/AgriConnect-Farmer-to-Market-Platform?node-id=0-1&p=f&t=rTtDGaSYKnyKkjl5-0&fullscreen=1)
 
-_(Add screenshots of the deployed app here.)_
+![Home](https://www.imgur.com/Pqo3OA3.png)
+![Produce Market](https://imgur.com/hnmPi0r.png)
+![AI Consultation](https://imgur.com/oRpBRvh.png)
+![Blog](https://imgur.com/5wcmYgr.png)
+![Equipment Market](https://imgur.com/Ai0slCu.png)
 
----
 
 ## 11. Limitations / Known Issues
+- Responsiveness is not up to the mark
+- Not opnimized for all screens
+- In the database all tables are unrestricted. Can be accessed with API
+- In the AI Consultation page, top three buttons do not work as intended
+- Again in AI Consultation page, images cannot be uploaded even though there is a button
+- AI crop diagnosis is limited to common diseases
+- Profile page is very basic
+- Limited scalability in current deployed version 
 
-- AI crop diagnosis is limited to common diseases.
-- Requires stable internet connection for real-time updates.
-- Limited scalability in current deployed version (future cloud deployment planned).
-[s](url)
