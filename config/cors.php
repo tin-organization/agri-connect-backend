@@ -22,7 +22,7 @@ return [
 
     'allowed_origins' => [
         'http://localhost:5173',
-        'https://agri-connect-kappa.vercel.app'
+        'https://agri-connect-frontend-bay.vercel.app'
     ],
 
 
