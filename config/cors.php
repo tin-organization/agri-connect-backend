@@ -22,7 +22,7 @@ return [
 
     'allowed_origins' => [
         'http://localhost:5173',
-        'https://agri-connect-wheat.vercel.app'
+        'https://agri-connect-sooty.vercel.app'
     ],
 
 
