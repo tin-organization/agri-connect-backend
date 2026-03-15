@@ -30,9 +30,11 @@ class UserController extends Controller
         ]);
 
         $token = JWTAuth::fromUser($user);
+
         $user->update([
             'jwt_token' => $token,
         ]);
+
 
         return response()->json([
             'message' => 'User registered successfully',
@@ -69,33 +71,32 @@ class UserController extends Controller
     {
         $user = auth()->user();
 
+
         $validator = validator::make($request->all(), [
-            'phone' => 'nullable|string|max:255',
+
             'location' => 'nullable|string|max:500',
             'nid' => 'nullable|string|max:25',
-            'profile_picture_url' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            
         ]);
 
         if($validator->fails()) {
             return response()->json($validator->errors(),422);
         }
 
-        // Profile Picture persing if given
-        if($request->hasFile('profile_picture_url')) {
-            $user->profile_picture_url = $request->file('profile_picture_url')->store('profile_pictures', 'public');
-        }
+        
 
         // Update other fields
         $user->update([
-            'phone' => $request->input('phone', $user->phone),
+
             'nid' => $request->input('nid', $user->nid),
             'location' => $request->input('location', $user->location),
-            'profile_picture_url' => $profilePicturePath ?? $user->profile_picture_path,
+            
         ]);
 
         return response()->json([
             'message' => 'Profile updated successfully',
             'user' => $user,
+
         ]);
     }
 
