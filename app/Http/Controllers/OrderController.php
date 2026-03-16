@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\CartItem;
 use Illuminate\Http\Request;
 
 class OrderController extends Controller
@@ -44,6 +45,9 @@ class OrderController extends Controller
             ]);
 
         }
+
+        // clear cart after order
+        CartItem::where('user_id', $user->id)->delete();
 
         return response()->json([
             "message" => "Order placed successfully"

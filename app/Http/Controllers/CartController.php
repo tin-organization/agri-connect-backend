@@ -44,4 +44,36 @@ class CartController extends Controller
 
         return response()->json($cart);
     }
+
+    public function updateCart(Request $request, $id)
+    {
+        $request->validate([
+            'quantity' => 'required|integer|min:1'
+        ]);
+
+        $cartItem = CartItem::where('id', $id)
+            ->where('user_id', auth()->id())
+            ->firstOrFail();
+
+        $cartItem->quantity = $request->quantity;
+        $cartItem->save();
+
+        return response()->json([
+            "message" => "Cart updated"
+        ]);
+    }
+
+    public function removeItem($id)
+    {
+        $cartItem = CartItem::where('id', $id)
+            ->where('user_id', auth()->id())
+            ->firstOrFail();
+
+        $cartItem->delete();
+
+        return response()->json([
+            "message" => "Item removed"
+        ]);
+    }
+
 }
