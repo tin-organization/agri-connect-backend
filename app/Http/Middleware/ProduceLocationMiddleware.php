@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Middleware\Produce_Middleware;
+namespace App\Http\Middleware;
 
 
 use App\Models\Produce;

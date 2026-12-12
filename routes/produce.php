@@ -1,8 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ProduceControllers\ProduceController;
-use App\Http\Controllers\ProduceControllers\ProducePurchaseController;
+use App\Http\Controllers\ProduceController;
+use App\Http\Controllers\ProducePurchaseController;
 
 // Public routes - no authentication required
 Route::get('/produces', [ProduceController::class, 'index']);
@@ -12,17 +12,13 @@ Route::get('/produces/{produce}', [ProduceController::class, 'show']);
 // Protected routes - require JWT authentication
 Route::middleware(['user.jwt'])->group(function () {
 
-    // Store new produce - requires both JWT auth and validation middleware
-    Route::post('/produces', [ProduceController::class, 'store'])
-        ->middleware('produce_validation');
+    // Store new produce - validated by StoreProduceRequest
+    Route::post('/produces', [ProduceController::class, 'store']);
 
-    // Update produce - requires ownership middleware
-    Route::put('/produces/{produce}', [ProduceController::class, 'update'])
-        ->middleware('produce_ownership');
+    // Update / delete produce - the controller checks ownership (403 for non-owners)
+    Route::put('/produces/{produce}', [ProduceController::class, 'update']);
 
-    // Delete produce - requires ownership middleware
-    Route::delete('/produces/{produce}', [ProduceController::class, 'destroy'])
-        ->middleware('produce_ownership');
+    Route::delete('/produces/{produce}', [ProduceController::class, 'destroy']);
 
     // Get user's own produces
     Route::get('/my-produces', [ProduceController::class, 'myProduces']);

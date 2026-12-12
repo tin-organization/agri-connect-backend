@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Resources\UserPrivateResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -11,18 +13,8 @@ use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 class UserController extends Controller
 {
     // Register
-    public function register(Request $request)
+    public function register(RegisterRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:6',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json($validator->errors(), 422);
-        }
-
         $user = User::create([
             'name'     => $request->name,
             'email'    => $request->email,
@@ -31,14 +23,10 @@ class UserController extends Controller
 
         $token = JWTAuth::fromUser($user);
 
-        $user->update([
-            'jwt_token' => $token,
-        ]);
-
 
         return response()->json([
             'message' => 'User registered successfully',
-            'user'    => $user,
+            'user'    => new UserPrivateResource($user),
             'token'   => $token
         ], 201);
     }
@@ -56,14 +44,14 @@ class UserController extends Controller
         return response()->json([
             'message' => 'Login successful',
             'token'   => $token,
-            'user'    => $user
+            'user'    => new UserPrivateResource($user)
         ], 200);
     }
 
     // Get Profile
     public function profile()
     {
-        return response()->json(auth()->user());
+        return response()->json(new UserPrivateResource(auth()->user()));
     }
 
     // Update profile
@@ -72,7 +60,7 @@ class UserController extends Controller
         $user = auth()->user();
 
 
-        $validator = validator::make($request->all(), [
+        $validator = Validator::make($request->all(), [
 
             'location' => 'nullable|string|max:500',
             'nid' => 'nullable|string|max:25',
@@ -95,8 +83,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'Profile updated successfully',
-            'user' => $user,
-
+            'user' => new UserPrivateResource($user),
         ]);
     }
 

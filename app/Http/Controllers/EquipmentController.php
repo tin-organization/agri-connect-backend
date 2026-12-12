@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\PaginatesListings;
+use App\Http\Requests\Equipment\StoreEquipmentRequest;
+use App\Http\Requests\Equipment\UpdateEquipmentRequest;
+use App\Http\Resources\EquipmentResource;
 use App\Http\Controllers\Controller;
 use App\Models\Equipment;
 use Illuminate\Http\Request;
@@ -11,6 +15,8 @@ use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 
 class EquipmentController extends Controller
 {
+    use PaginatesListings;
+
     /**
      * Display a listing of the resource.
      */
@@ -20,42 +26,36 @@ class EquipmentController extends Controller
             $query = Equipment::with('user');
 
             // Filter by category
-            if ($request->has('category')) {
+            if ($request->filled('category')) {
                 $query->byCategory($request->category);
             }
 
             // Filter by type (for rent/sale)
-            if ($request->has('type')) {
+            if ($request->filled('type')) {
                 $query->byType($request->type);
             }
 
             // Filter by condition
-            if ($request->has('condition')) {
+            if ($request->filled('condition')) {
                 $query->byCondition($request->condition);
             }
 
             // Filter by location
-            if ($request->has('location')) {
+            if ($request->filled('location')) {
                 $query->byLocation($request->location);
             }
 
             // Search by title
-            if ($request->has('search')) {
+            if ($request->filled('search')) {
                 $query->where('title', 'like', '%' . $request->search . '%');
             }
 
-            // Sort results
-            $sortBy = $request->get('sort_by', 'created_at');
-            $sortOrder = $request->get('sort_order', 'desc');
-            $query->orderBy($sortBy, $sortOrder);
-
-            // Paginate results
-            $perPage = $request->get('per_page', 15);
-            $equipment = $query->paginate($perPage);
+            $this->applySorting($query, $request);
+            $equipment = $query->paginate($this->perPage($request));
 
             return response()->json([
                 'success' => true,
-                'data' => $equipment->items(),
+                'data' => EquipmentResource::collection($equipment->items()),
                 'pagination' => [
                     'current_page' => $equipment->currentPage(),
                     'per_page' => $equipment->perPage(),
@@ -75,29 +75,9 @@ class EquipmentController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request): JsonResponse
+    public function store(StoreEquipmentRequest $request): JsonResponse
     {
         try {
-            $validator = Validator::make($request->all(), [
-                'title' => 'required|string|max:255',
-                'category' => 'required|string|in:tractor,harvester,tillage,seeding,irrigation',
-                'type' => 'required|string|in:for rent,for sale',
-                'condition' => 'required|string|in:new,like new,used,for parts',
-                'description' => 'required|string|min:10',
-                'price' => 'required|numeric|min:0.01|max:999999.99',
-                'location' => 'required|string|max:255',
-                'manufacturing_date' => 'required|date|before_or_equal:today',
-                'images' => 'required|array|min:1|max:5',
-                'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'success' => false,
-                    'error' => 'Validation failed',
-                    'errors' => $validator->errors()
-                ], 422);
-            }
 
             $uploadedUrls = [];
             if ($request->hasFile('images')) {
@@ -127,7 +107,7 @@ class EquipmentController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Equipment created successfully',
-                'data' => $equipment->load('user')
+                'data' => new EquipmentResource($equipment->load('user'))
             ], 201);
         } catch (\Exception $e) {
             return response()->json([
@@ -146,7 +126,7 @@ class EquipmentController extends Controller
         try {
             return response()->json([
                 'success' => true,
-                'data' => $equipment->load('user')
+                'data' => new EquipmentResource($equipment->load('user'))
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -160,7 +140,7 @@ class EquipmentController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Equipment $equipment): JsonResponse
+    public function update(UpdateEquipmentRequest $request, Equipment $equipment): JsonResponse
     {
         try {
             if ($equipment->user_id !== auth()->id()) {
@@ -170,28 +150,7 @@ class EquipmentController extends Controller
                 ], 403);
             }
 
-            $validator = Validator::make($request->all(), [
-                'title' => 'sometimes|required|string|max:255',
-                'category' => 'sometimes|required|string|in:Tractor,Harvester,Tillage Equipment,Seeding Equipment,Irrigation',
-                'type' => 'sometimes|required|string|in:for rent,for sale',
-                'condition' => 'sometimes|required|string|in:New,Like New,Used,For Parts',
-                'description' => 'sometimes|required|string|min:10',
-                'price' => 'sometimes|required|numeric|min:0.01|max:999999.99',
-                'location' => 'sometimes|required|string|max:255',
-                'manufacturing_date' => 'sometimes|required|date|before_or_equal:today',
-                'images' => 'sometimes|array|min:1|max:5',
-                'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'success' => false,
-                    'error' => 'Validation failed',
-                    'errors' => $validator->errors()
-                ], 422);
-            }
-
-            $updateData = $request->except('images');
+            $updateData = collect($request->validated())->except('images')->all();
 
             if ($request->hasFile('images')) {
                 $uploadedUrls = $equipment->image_urls ?? [];
@@ -211,7 +170,7 @@ class EquipmentController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Equipment updated successfully',
-                'data' => $equipment->fresh()->load('user')
+                'data' => new EquipmentResource($equipment->fresh()->load('user'))
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -259,37 +218,31 @@ class EquipmentController extends Controller
             $query = Equipment::where('user_id', auth()->id())->with('user');
 
             // Filter by category
-            if ($request->has('category')) {
+            if ($request->filled('category')) {
                 $query->byCategory($request->category);
             }
 
             // Filter by type
-            if ($request->has('type')) {
+            if ($request->filled('type')) {
                 $query->byType($request->type);
             }
 
             // Filter by condition
-            if ($request->has('condition')) {
+            if ($request->filled('condition')) {
                 $query->byCondition($request->condition);
             }
 
             // Search by title
-            if ($request->has('search')) {
+            if ($request->filled('search')) {
                 $query->where('title', 'like', '%' . $request->search . '%');
             }
 
-            // Sort results
-            $sortBy = $request->get('sort_by', 'created_at');
-            $sortOrder = $request->get('sort_order', 'desc');
-            $query->orderBy($sortBy, $sortOrder);
-
-            // Paginate results
-            $perPage = $request->get('per_page', 15);
-            $equipment = $query->paginate($perPage);
+            $this->applySorting($query, $request);
+            $equipment = $query->paginate($this->perPage($request));
 
             return response()->json([
                 'success' => true,
-                'data' => $equipment->items(),
+                'data' => EquipmentResource::collection($equipment->items()),
                 'pagination' => [
                     'current_page' => $equipment->currentPage(),
                     'per_page' => $equipment->perPage(),

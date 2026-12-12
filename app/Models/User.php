@@ -19,9 +19,18 @@ class User extends Authenticatable implements JWTSubject
         'location',
     ];
 
+    /**
+     * Never serialised automatically. Return users through
+     * UserPublicResource (others) or UserPrivateResource (self) instead.
+     */
     protected $hidden = [
         'password',
         'remember_token',
+        'jwt_token',
+        'email',
+        'phone',
+        'nid',
+        'location',
     ];
 
     protected $casts = [

@@ -27,8 +27,7 @@ require __DIR__.'/blog.php';
 require __DIR__.'/consultation.php';
 require __DIR__.'/produce.php';
 require __DIR__.'/equipment.php';
-require __DIR__.'/cart.php';
-require __DIR__.'/checkout.php';
+require __DIR__.'/meta.php';
 
 
 
