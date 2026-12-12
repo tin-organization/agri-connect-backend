@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Support\Nid;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
 class User extends Authenticatable implements JWTSubject
 {
-    use Notifiable;
+    use HasFactory, Notifiable;
 
 
     protected $fillable = [
@@ -52,6 +53,7 @@ class User extends Authenticatable implements JWTSubject
         'email_verified_at' => 'datetime',
         'phone_verified_at' => 'datetime',
         'profile_completed_at' => 'datetime',
+        'password_changed_at' => 'datetime',
         'show_phone_on_listings' => 'boolean',
         'nid_encrypted' => 'encrypted',
     ];

@@ -24,7 +24,7 @@ class ProduceController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            $query = Produce::with('user')->available();
+            $query = Produce::with('user.avatar')->available();
 
             // Filter by category
             if ($request->filled('category')) {
@@ -98,7 +98,7 @@ class ProduceController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Produce created successfully',
-                'data' => new ProduceResource($produce->load('user'))
+                'data' => new ProduceResource($produce->load('user.avatar'))
             ], 201);
         } catch (\Exception $e) {
             return response()->json([
@@ -118,7 +118,7 @@ class ProduceController extends Controller
         try {
             return response()->json([
                 'success' => true,
-                'data' => new ProduceResource($produce->load('user'))
+                'data' => new ProduceResource($produce->load('user.avatar'))
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -148,7 +148,7 @@ class ProduceController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Produce updated successfully',
-                'data' => new ProduceResource($produce->fresh()->load('user'))
+                'data' => new ProduceResource($produce->fresh()->load('user.avatar'))
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -194,7 +194,7 @@ class ProduceController extends Controller
     public function myProduces(Request $request): JsonResponse
     {
         try {
-            $query = Produce::where('user_id', auth()->id())->with('user');
+            $query = Produce::where('user_id', auth()->id())->with('user.avatar');
 
             // Filter by category
             if ($request->filled('category')) {
@@ -277,7 +277,7 @@ class ProduceController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Images added successfully',
-                'data' => new ProduceResource($produce->fresh()->load('user'))
+                'data' => new ProduceResource($produce->fresh()->load('user.avatar'))
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -326,7 +326,7 @@ class ProduceController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Images removed successfully',
-                'data' => new ProduceResource($produce->fresh()->load('user'))
+                'data' => new ProduceResource($produce->fresh()->load('user.avatar'))
             ]);
         } catch (\Exception $e) {
             return response()->json([

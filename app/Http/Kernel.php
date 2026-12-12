@@ -68,6 +68,8 @@ class Kernel extends HttpKernel
 
         // Register your custom  middleware here
         'user.jwt' => \App\Http\Middleware\UserJWTMiddleware::class,
+        // After user.jwt: 403 PROFILE_INCOMPLETE until the required profile fields are filled (BE-1.4)
+        'profile.complete' => \App\Http\Middleware\EnsureProfileComplete::class,
         'produce_availability' => \App\Http\Middleware\ProduceAvailabilityMiddleware::class,
         'produce_location' => \App\Http\Middleware\ProduceLocationMiddleware::class,
     ];

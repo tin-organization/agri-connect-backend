@@ -23,7 +23,7 @@ class EquipmentController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            $query = Equipment::with('user');
+            $query = Equipment::with('user.avatar');
 
             // Filter by category
             if ($request->filled('category')) {
@@ -107,7 +107,7 @@ class EquipmentController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Equipment created successfully',
-                'data' => new EquipmentResource($equipment->load('user'))
+                'data' => new EquipmentResource($equipment->load('user.avatar'))
             ], 201);
         } catch (\Exception $e) {
             return response()->json([
@@ -126,7 +126,7 @@ class EquipmentController extends Controller
         try {
             return response()->json([
                 'success' => true,
-                'data' => new EquipmentResource($equipment->load('user'))
+                'data' => new EquipmentResource($equipment->load('user.avatar'))
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -170,7 +170,7 @@ class EquipmentController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Equipment updated successfully',
-                'data' => new EquipmentResource($equipment->fresh()->load('user'))
+                'data' => new EquipmentResource($equipment->fresh()->load('user.avatar'))
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -215,7 +215,7 @@ class EquipmentController extends Controller
     public function myEquipment(Request $request): JsonResponse
     {
         try {
-            $query = Equipment::where('user_id', auth()->id())->with('user');
+            $query = Equipment::where('user_id', auth()->id())->with('user.avatar');
 
             // Filter by category
             if ($request->filled('category')) {

@@ -17,6 +17,15 @@ class UserJWTMiddleware
             if (!$user) {
                 return response()->json(['error' => 'User not found'], 404);
             }
+
+            // Decision Q8: a password reset ends every login made before it.
+            if ($user->password_changed_at
+                && JWTAuth::getPayload()->get('iat') < $user->password_changed_at->getTimestamp()) {
+                return response()->json([
+                    'error' => 'Unauthorized',
+                    'message' => 'Your password was changed. Please log in again.',
+                ], 401);
+            }
         } catch (\Exception $e) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }

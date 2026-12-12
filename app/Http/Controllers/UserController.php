@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\RegisterRequest;
-use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Http\Resources\UserPrivateResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -48,37 +47,8 @@ class UserController extends Controller
         ], 200);
     }
 
-    // Get Profile
-    public function profile()
-    {
-        return response()->json(new UserPrivateResource(auth()->user()));
-    }
+    // Profile endpoints: ProfileController
 
-    // Update profile
-    public function updateProfile(UpdateProfileRequest $request)
-    {
-        $user = auth()->user();
-        $data = $request->validated();
-
-        if (array_key_exists('location', $data)) {
-            $user->location = $data['location'];
-        }
-
-        // Only present when the user had no NID yet (see UpdateProfileRequest). Stored encrypted.
-        if (isset($data['nid'])) {
-            $user->setNid($data['nid']);
-        }
-
-        $user->save();
-
-        return response()->json([
-            'message' => 'Profile updated successfully',
-            'user' => new UserPrivateResource($user),
-        ]);
-    }
-
-    
-    
     //logout
     public function logout()
     {

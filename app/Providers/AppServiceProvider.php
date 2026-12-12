@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Short names stored in polymorphic columns (e.g. media.medially_type = 'user').
+        // Not enforced, so rows holding full class names still resolve.
+        Relation::morphMap([
+            'user' => User::class,
+        ]);
     }
 }

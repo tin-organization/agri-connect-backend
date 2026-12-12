@@ -9,8 +9,8 @@ Route::get('/equipment/{equipment}', [EquipmentController::class, 'show']);
 
 Route::middleware(['user.jwt'])->group(function () {
 
-    // Store new equipment - validated by StoreEquipmentRequest
-    Route::post('/equipment', [EquipmentController::class, 'store']);
+    // Store new equipment - validated by StoreEquipmentRequest; needs a complete profile (BE-1.4)
+    Route::post('/equipment', [EquipmentController::class, 'store'])->middleware('profile.complete');
 
     // Update / delete equipment - the controller checks ownership
     Route::put('/equipment/{equipment}', [EquipmentController::class, 'update']);

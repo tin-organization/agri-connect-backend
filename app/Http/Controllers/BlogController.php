@@ -16,7 +16,7 @@ class BlogController extends Controller
     public function index(Request $request)
     {
 
-        $query = Blog::with('user'); // eager load user
+        $query = Blog::with('user.avatar'); // eager load user
 
 
         if ($request->filled('category')) {
@@ -48,7 +48,7 @@ class BlogController extends Controller
     public function show($id)
     {
 
-        $blog = Blog::with('user')->findOrFail($id);
+        $blog = Blog::with('user.avatar')->findOrFail($id);
 
         return response()->json(new BlogResource($blog));
     }
@@ -81,7 +81,7 @@ class BlogController extends Controller
 
         return response()->json([
             'message' => 'Blog created successfully!',
-            'data' => new BlogResource($blog->load('user'))
+            'data' => new BlogResource($blog->load('user.avatar'))
 
         ], 201);
     }
@@ -117,7 +117,7 @@ class BlogController extends Controller
         return response()->json([
             'message' => 'Blog updated successfully!',
 
-            'data' => new BlogResource($blog->fresh()->load('user'))
+            'data' => new BlogResource($blog->fresh()->load('user.avatar'))
 
         ]);
     }
@@ -140,7 +140,7 @@ class BlogController extends Controller
     public function getByCategory($category)
     {
 
-        $blogs = Blog::with('user')->where('category', $category)->latest()->paginate(10)
+        $blogs = Blog::with('user.avatar')->where('category', $category)->latest()->paginate(10)
             ->through(fn ($blog) => new BlogResource($blog));
 
         return response()->json($blogs);
@@ -159,7 +159,7 @@ class BlogController extends Controller
     public function getRecent($limit = 5)
     {
 
-        $blogs = Blog::with('user')->latest()->limit($limit)->get();
+        $blogs = Blog::with('user.avatar')->latest()->limit($limit)->get();
 
         return response()->json(BlogResource::collection($blogs));
     }

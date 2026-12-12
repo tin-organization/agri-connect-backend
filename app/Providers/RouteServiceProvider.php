@@ -28,6 +28,22 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Password reset (BE-1.8): 5 an hour per email, 20 an hour per IP.
+        foreach (['forgot-password', 'reset-password'] as $name) {
+            RateLimiter::for($name, function (Request $request) {
+                $tooMany = fn () => response()->json([
+                    'success' => false,
+                    'error' => 'Too many attempts. Please try again later.',
+                    'message' => 'Too many attempts. Please try again later.',
+                ], 429);
+
+                return [
+                    Limit::perHour(5)->by('email:'.strtolower((string) $request->input('email')))->response($tooMany),
+                    Limit::perHour(20)->by('ip:'.$request->ip())->response($tooMany),
+                ];
+            });
+        }
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

@@ -20,10 +20,18 @@ class UserPrivateResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'phone' => $this->phone,
+            'phone_verified' => $this->phone_verified_at !== null,
             'nid_masked' => $this->nidMasked(),
             'has_nid' => $this->hasNid(),
-            'location' => $this->location,
+            'division' => $this->division,
+            'district' => $this->district,
+            'upazila' => $this->upazila,
+            'address_line' => $this->address_line,
+            'location' => $this->location, // old free-text field, until the frontend uses the address (BE-1.6.6)
             'avatar_url' => $this->avatar?->file_url,
+            'show_phone_on_listings' => (bool) $this->show_phone_on_listings,
+            'profile_complete' => $this->isProfileComplete(),
+            'missing_fields' => $this->missingProfileFields(),
             'created_at' => $this->created_at,
         ];
     }
