@@ -37,6 +37,22 @@ class PasswordResetTest extends TestCase
         });
     }
 
+    public function test_the_reset_email_uses_agriconnect_wording_and_look(): void
+    {
+        $user = User::factory()->create(['name' => 'Rahim', 'email' => 'rahim@example.com']);
+        $mail = (new ResetPassword('test-token'))->toMail($user);
+
+        $this->assertSame('Reset your AgriConnect password', $mail->subject);
+        $this->assertSame('Hello Rahim,', $mail->greeting);
+        $this->assertSame('Set a new password', $mail->actionText);
+        $this->assertStringContainsString('expires in 60 minutes', implode(' ', $mail->outroLines));
+
+        $html = (string) $mail->render();
+        $this->assertStringContainsString('#16a34a', $html);                       // green button (theme)
+        $this->assertStringContainsString('http://localhost:5173/reset-password?token=test-token', $html);
+        $this->assertStringContainsString('— The AgriConnect team', $html);
+    }
+
     public function test_forgot_password_gives_the_same_answer_for_an_unknown_email(): void
     {
         Notification::fake();

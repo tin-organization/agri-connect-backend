@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
  *   division and district are required, and upazila is set to what was sent (or cleared),
  *   so an old upazila can't end up in a new district.
  * - address_line, show_phone_on_listings.
- * - location: old free-text field, kept until the frontend uses the address fields (BE-1.6.6).
+ * The old free-text `location` is no longer accepted (BE-1.6.6): it's ignored if sent.
  */
 class UpdateProfileRequest extends ApiFormRequest
 {
@@ -33,7 +33,7 @@ class UpdateProfileRequest extends ApiFormRequest
         $input = [];
 
         // "" means "clear" for the optional text fields
-        foreach (['phone', 'division', 'district', 'upazila', 'address_line', 'location'] as $field) {
+        foreach (['phone', 'division', 'district', 'upazila', 'address_line'] as $field) {
             if ($this->has($field) && is_string($this->input($field)) && trim($this->input($field)) === '') {
                 $input[$field] = null;
             }
@@ -105,8 +105,6 @@ class UpdateProfileRequest extends ApiFormRequest
             'address_line' => ['sometimes', 'nullable', 'string', 'max:255'],
 
             'show_phone_on_listings' => ['sometimes', 'boolean'],
-
-            'location' => ['sometimes', 'nullable', 'string', 'max:500'],
         ];
     }
 

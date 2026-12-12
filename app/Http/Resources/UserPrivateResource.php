@@ -27,7 +27,6 @@ class UserPrivateResource extends JsonResource
             'district' => $this->district,
             'upazila' => $this->upazila,
             'address_line' => $this->address_line,
-            'location' => $this->location, // old free-text field, until the frontend uses the address (BE-1.6.6)
             'avatar_url' => $this->avatar?->file_url,
             'show_phone_on_listings' => (bool) $this->show_phone_on_listings,
             'profile_complete' => $this->isProfileComplete(),

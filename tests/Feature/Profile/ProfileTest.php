@@ -103,8 +103,21 @@ class ProfileTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAsJwt($user)->putJson('/api/profile/update', ['location' => 'Gazipur'])
+        $this->actingAsJwt($user)->putJson('/api/profile/update', ['address_line' => 'House 12, Road 3'])
             ->assertOk()
-            ->assertJsonPath('user.location', 'Gazipur');
+            ->assertJsonPath('user.address_line', 'House 12, Road 3');
+    }
+
+    public function test_the_old_location_field_is_ignored_and_not_returned(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['location' => 'Old text'])->save();
+
+        $this->actingAsJwt($user)->putJson('/api/profile', ['location' => 'Gazipur'])
+            ->assertOk()
+            ->assertJsonMissingPath('user.location');
+
+        $this->assertSame('Old text', $user->fresh()->location);
+        $this->actingAsJwt($user)->getJson('/api/profile')->assertOk()->assertJsonMissingPath('location');
     }
 }

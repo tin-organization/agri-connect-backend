@@ -17,7 +17,6 @@ class User extends Authenticatable implements JWTSubject
         'name',
         'email',
         'password',
-        'location',
         // The NID is never mass assigned: use setNid() (BE-1.2).
         // Profile fields the user edits (BE-1.1). System-set columns
         // (avatar_media_id, phone_verified_at, profile_completed_at)
@@ -43,6 +42,7 @@ class User extends Authenticatable implements JWTSubject
         'nid_encrypted',
         'nid_hash',
         'nid_last4',
+        // Old free-text location: the column is kept but no longer used (BE-1.6.6)
         'location',
         'division',
         'upazila',
