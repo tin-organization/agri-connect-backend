@@ -1,8 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ProduceControllers\ProduceController;
-use App\Http\Controllers\ProduceControllers\ProducePurchaseController;
+use App\Http\Controllers\ProduceController;
+use App\Http\Controllers\ProducePurchaseController;
 
 // Public routes - no authentication required
 Route::get('/produces', [ProduceController::class, 'index']);

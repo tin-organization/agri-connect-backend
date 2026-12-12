@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\ProduceControllers; 
+namespace App\Http\Controllers;
 
 use App\Models\Produce;
 use Illuminate\Http\Request;

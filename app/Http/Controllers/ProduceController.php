@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Http\Controllers\ProduceControllers;
+namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\Produce;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
