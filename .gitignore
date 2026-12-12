@@ -17,3 +17,7 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+# Local planning docs and assistant instructions
+/docs/
+/CLAUDE.md

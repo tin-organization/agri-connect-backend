@@ -70,12 +70,6 @@ class Kernel extends HttpKernel
         'user.jwt' => \App\Http\Middleware\UserJWTMiddleware::class,
         'produce_availability' => \App\Http\Middleware\ProduceAvailabilityMiddleware::class,
         'produce_location' => \App\Http\Middleware\ProduceLocationMiddleware::class,
-        'produce_ownership' => \App\Http\Middleware\ProduceOwnershipMiddleware::class,
-
-        'produce_validation' => \App\Http\Middleware\ProduceValidationMiddleware::class,
-        'equipment_validation' => \App\Http\Middleware\EquipmentValidationMiddleware::class
-
-
     ];
     
 

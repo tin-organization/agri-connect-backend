@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\BlogResource;
 use Illuminate\Http\Request;
 use App\Models\Blog;
 use App\Models\User;
@@ -37,7 +38,8 @@ class BlogController extends Controller
         }
 
 
-        $blogs = $query->latest()->paginate($request->get('per_page', 10));
+        $blogs = $query->latest()->paginate($request->get('per_page', 10))
+            ->through(fn ($blog) => new BlogResource($blog));
 
         return response()->json($blogs);
     }
@@ -48,7 +50,7 @@ class BlogController extends Controller
 
         $blog = Blog::with('user')->findOrFail($id);
 
-        return response()->json($blog);
+        return response()->json(new BlogResource($blog));
     }
 
     // Create new blog
@@ -79,7 +81,7 @@ class BlogController extends Controller
 
         return response()->json([
             'message' => 'Blog created successfully!',
-            'data' => $blog->load('user')
+            'data' => new BlogResource($blog->load('user'))
 
         ], 201);
     }
@@ -115,7 +117,7 @@ class BlogController extends Controller
         return response()->json([
             'message' => 'Blog updated successfully!',
 
-            'data' => $blog->fresh()->load('user')
+            'data' => new BlogResource($blog->fresh()->load('user'))
 
         ]);
     }
@@ -138,7 +140,8 @@ class BlogController extends Controller
     public function getByCategory($category)
     {
 
-        $blogs = Blog::with('user')->where('category', $category)->latest()->paginate(10);
+        $blogs = Blog::with('user')->where('category', $category)->latest()->paginate(10)
+            ->through(fn ($blog) => new BlogResource($blog));
 
         return response()->json($blogs);
     }
@@ -158,6 +161,6 @@ class BlogController extends Controller
 
         $blogs = Blog::with('user')->latest()->limit($limit)->get();
 
-        return response()->json($blogs);
+        return response()->json(BlogResource::collection($blogs));
     }
 }
