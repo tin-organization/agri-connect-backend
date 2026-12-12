@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Nid;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
@@ -15,8 +16,17 @@ class User extends Authenticatable implements JWTSubject
         'name',
         'email',
         'password',
-        'nid',
         'location',
+        // The NID is never mass assigned: use setNid() (BE-1.2).
+        // Profile fields the user edits (BE-1.1). System-set columns
+        // (avatar_media_id, phone_verified_at, profile_completed_at)
+        // are deliberately not mass assignable.
+        'phone',
+        'division',
+        'district',
+        'upazila',
+        'address_line',
+        'show_phone_on_listings',
     ];
 
     /**
@@ -29,12 +39,21 @@ class User extends Authenticatable implements JWTSubject
         'jwt_token',
         'email',
         'phone',
-        'nid',
+        'nid_encrypted',
+        'nid_hash',
+        'nid_last4',
         'location',
+        'division',
+        'upazila',
+        'address_line',
     ];
 
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'phone_verified_at' => 'datetime',
+        'profile_completed_at' => 'datetime',
+        'show_phone_on_listings' => 'boolean',
+        'nid_encrypted' => 'encrypted',
     ];
 
     // Required by JWT
@@ -46,6 +65,62 @@ class User extends Authenticatable implements JWTSubject
     public function getJWTCustomClaims()
     {
         return [];
+    }
+
+    /**
+     * Store an NID: encrypted value, hash and last 4 digits. Doesn't save the model.
+     * There is no plain NID column (dropped in BE-1.2.6).
+     */
+    public function setNid(string $plain): void
+    {
+        $normalized = Nid::normalize($plain);
+
+        $this->nid_encrypted = $normalized;
+        $this->nid_hash = Nid::hash($normalized);
+        $this->nid_last4 = Nid::last4($normalized);
+    }
+
+    public function hasNid(): bool
+    {
+        return $this->nid_hash !== null;
+    }
+
+    /** "•••••••••1234", or null when the user has no NID. */
+    public function nidMasked(): ?string
+    {
+        return Nid::mask($this->nid_last4);
+    }
+
+    /**
+     * Required profile fields (config profile.required_fields) that are still empty, in config order.
+     *
+     * @return list<string>
+     */
+    public function missingProfileFields(): array
+    {
+        return array_values(array_filter(
+            config('profile.required_fields'),
+            fn (string $field) => ! $this->hasProfileField($field),
+        ));
+    }
+
+    public function isProfileComplete(): bool
+    {
+        return $this->missingProfileFields() === [];
+    }
+
+    private function hasProfileField(string $field): bool
+    {
+        return match ($field) {
+            'nid' => $this->hasNid(),
+            default => filled($this->getAttribute($field)),
+        };
+    }
+
+    /** The current avatar (a Cloudinary file in `media`). Null when the user has none. */
+    public function avatar()
+    {
+        return $this->belongsTo(Media::class, 'avatar_media_id');
     }
 
     public function consultations()

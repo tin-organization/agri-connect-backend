@@ -17,7 +17,7 @@ class UserPublicResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'avatar_url' => $this->profile_picture_url,
+            'avatar_url' => $this->avatar?->file_url,
             'member_since' => $this->created_at?->toDateString(),
         ];
     }

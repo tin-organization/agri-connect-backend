@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Http\Resources\UserPrivateResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 use App\Models\User;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 
@@ -55,31 +55,21 @@ class UserController extends Controller
     }
 
     // Update profile
-    public function updateProfile(Request $request)
+    public function updateProfile(UpdateProfileRequest $request)
     {
         $user = auth()->user();
+        $data = $request->validated();
 
-
-        $validator = Validator::make($request->all(), [
-
-            'location' => 'nullable|string|max:500',
-            'nid' => 'nullable|string|max:25',
-            
-        ]);
-
-        if($validator->fails()) {
-            return response()->json($validator->errors(),422);
+        if (array_key_exists('location', $data)) {
+            $user->location = $data['location'];
         }
 
-        
+        // Only present when the user had no NID yet (see UpdateProfileRequest). Stored encrypted.
+        if (isset($data['nid'])) {
+            $user->setNid($data['nid']);
+        }
 
-        // Update other fields
-        $user->update([
-
-            'nid' => $request->input('nid', $user->nid),
-            'location' => $request->input('location', $user->location),
-            
-        ]);
+        $user->save();
 
         return response()->json([
             'message' => 'Profile updated successfully',
