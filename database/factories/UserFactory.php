@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Models\User;
+
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -40,5 +42,22 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * A user who has filled in every required profile field (config profile.required_fields),
+     * including an NID stored the real way (encrypted + hash + last 4).
+     */
+    public function completeProfile(?string $nid = null): static
+    {
+        return $this->state(fn () => [
+            'phone' => '+8801'.fake()->unique()->numerify('7########'),
+            'division' => 'Dhaka',
+            'district' => 'Gazipur',
+            'upazila' => 'Kaliakair',
+            'address_line' => fake()->streetAddress(),
+        ])->afterMaking(function (User $user) use ($nid) {
+            $user->setNid($nid ?? fake()->unique()->numerify('##########'));
+        });
     }
 }

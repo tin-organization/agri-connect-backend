@@ -12,8 +12,8 @@ Route::get('/produces/{produce}', [ProduceController::class, 'show']);
 // Protected routes - require JWT authentication
 Route::middleware(['user.jwt'])->group(function () {
 
-    // Store new produce - validated by StoreProduceRequest
-    Route::post('/produces', [ProduceController::class, 'store']);
+    // Store new produce - validated by StoreProduceRequest; needs a complete profile (BE-1.4)
+    Route::post('/produces', [ProduceController::class, 'store'])->middleware('profile.complete');
 
     // Update / delete produce - the controller checks ownership (403 for non-owners)
     Route::put('/produces/{produce}', [ProduceController::class, 'update']);

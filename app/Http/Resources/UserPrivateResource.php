@@ -8,9 +8,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * The authenticated user's own profile. Only return this to the user it describes.
  *
- * Note: `nid` is still returned in plain text to its owner because the current
- * profile page edits it directly. Phase 1 (BE-1.2 / BE-1.6) replaces it with
- * `nid_masked` once the NID is encrypted and can no longer be changed.
+ * The full NID is never returned, not even to its owner: only `nid_masked`
+ * ("•••••••••1234") and `has_nid` (BE-1.2).
  */
 class UserPrivateResource extends JsonResource
 {
@@ -21,9 +20,17 @@ class UserPrivateResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'phone' => $this->phone,
-            'nid' => $this->nid,
-            'location' => $this->location,
-            'avatar_url' => $this->profile_picture_url,
+            'phone_verified' => $this->phone_verified_at !== null,
+            'nid_masked' => $this->nidMasked(),
+            'has_nid' => $this->hasNid(),
+            'division' => $this->division,
+            'district' => $this->district,
+            'upazila' => $this->upazila,
+            'address_line' => $this->address_line,
+            'avatar_url' => $this->avatar?->file_url,
+            'show_phone_on_listings' => (bool) $this->show_phone_on_listings,
+            'profile_complete' => $this->isProfileComplete(),
+            'missing_fields' => $this->missingProfileFields(),
             'created_at' => $this->created_at,
         ];
     }
