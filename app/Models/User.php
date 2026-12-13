@@ -111,6 +111,22 @@ class User extends Authenticatable implements JWTSubject
         return $this->missingProfileFields() === [];
     }
 
+    /**
+     * Decision Q8: a password reset ends every login made before it.
+     * True when a token issued at $issuedAt (JWT `iat`) is older than the last password change.
+     */
+    public function passwordChangedSince(int $issuedAt): bool
+    {
+        return $this->password_changed_at !== null
+            && $issuedAt < $this->password_changed_at->getTimestamp();
+    }
+
+    /** The seller's phone may be shown to buyers: they turned it on and have a number (BE-2.1.3). */
+    public function phoneAvailableOnListings(): bool
+    {
+        return (bool) $this->show_phone_on_listings && filled($this->phone);
+    }
+
     private function hasProfileField(string $field): bool
     {
         return match ($field) {

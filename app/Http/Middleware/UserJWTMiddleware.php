@@ -19,8 +19,7 @@ class UserJWTMiddleware
             }
 
             // Decision Q8: a password reset ends every login made before it.
-            if ($user->password_changed_at
-                && JWTAuth::getPayload()->get('iat') < $user->password_changed_at->getTimestamp()) {
+            if ($user->passwordChangedSince((int) JWTAuth::getPayload()->get('iat'))) {
                 return response()->json([
                     'error' => 'Unauthorized',
                     'message' => 'Your password was changed. Please log in again.',

@@ -92,7 +92,7 @@ class NidTest extends TestCase
         }
 
         // Public listings don't even show the masked NID or the phone
-        $seller_json = $this->getJson('/api/produces')->json('data.0.user');
+        $seller_json = $this->getJson('/api/produces')->json('data.0.seller');
         $this->assertSame(['id', 'name', 'avatar_url', 'district', 'member_since'], array_keys($seller_json));
     }
 }

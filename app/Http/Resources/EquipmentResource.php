@@ -2,19 +2,9 @@
 
 namespace App\Http\Resources;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
-
 /**
- * Keeps the existing Equipment response fields, but replaces the nested user with
- * the public user shape so no private user data leaks.
+ * A equipment listing: its own fields plus `seller`, `is_owner` and `contact` (see ListingResource).
  */
-class EquipmentResource extends JsonResource
+class EquipmentResource extends ListingResource
 {
-    public function toArray(Request $request): array
-    {
-        return array_merge(parent::toArray($request), [
-            'user' => new UserPublicResource($this->whenLoaded('user')),
-        ]);
-    }
 }

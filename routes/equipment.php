@@ -3,9 +3,11 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\EquipmentController;
 
-// Public routes - no authentication required
-Route::get('/equipment', [EquipmentController::class, 'index']);
-Route::get('/equipment/{equipment}', [EquipmentController::class, 'show']);
+// Public routes - no login needed; a valid token is used for `is_owner` (BE-2.1)
+Route::middleware(['user.jwt.optional'])->group(function () {
+    Route::get('/equipment', [EquipmentController::class, 'index']);
+    Route::get('/equipment/{equipment}', [EquipmentController::class, 'show']);
+});
 
 Route::middleware(['user.jwt'])->group(function () {
 

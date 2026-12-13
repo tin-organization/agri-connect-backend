@@ -4,9 +4,11 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ProduceController;
 use App\Http\Controllers\ProducePurchaseController;
 
-// Public routes - no authentication required
-Route::get('/produces', [ProduceController::class, 'index']);
-Route::get('/produces/{produce}', [ProduceController::class, 'show']);
+// Public routes - no login needed; a valid token is used for `is_owner` (BE-2.1)
+Route::middleware(['user.jwt.optional'])->group(function () {
+    Route::get('/produces', [ProduceController::class, 'index']);
+    Route::get('/produces/{produce}', [ProduceController::class, 'show']);
+});
 //Route::get('/produces', [ProduceController::class, 'index'])->middleware('produce_location');
 
 // Protected routes - require JWT authentication
