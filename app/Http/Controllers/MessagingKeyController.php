@@ -27,6 +27,8 @@ class MessagingKeyController extends Controller
             'public_key' => $user->currentKey?->public_key,
             'has_backup' => $user->keyBackup !== null,
             'locked_until' => $user->keyBackup?->isLocked() ? $user->keyBackup->locked_until->toIso8601String() : null,
+            // MQ2 (BE-3.6.3): with has_keys false, the frontend prompts users with listings to turn on chat.
+            'has_listings' => $user->hasListings(),
         ]);
     }
 

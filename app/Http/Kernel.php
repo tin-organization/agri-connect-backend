@@ -43,6 +43,8 @@ class Kernel extends HttpKernel
             \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
             \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            // Online status (BE-3.6.1): after the route, only for users checked by user.jwt / user.jwt.optional
+            \App\Http\Middleware\UpdateLastActive::class,
         ],
     ];
 

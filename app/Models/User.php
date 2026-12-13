@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ListingTypes;
 use App\Support\Nid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -174,6 +175,24 @@ class User extends Authenticatable implements JWTSubject
     public function currentKey()
     {
         return $this->hasOne(UserKey::class)->ofMany('version', 'max');
+    }
+
+    /** Chat is turned on: the user has a key pair (MQ2). Load `currentKey` in lists to avoid a query per user. */
+    public function hasChatEnabled(): bool
+    {
+        return $this->currentKey !== null;
+    }
+
+    /** At least one produce or equipment listing, in any state. Used for the "turn on chat" prompt (MQ2). */
+    public function hasListings(): bool
+    {
+        foreach (ListingTypes::MODELS as $model) {
+            if ($model::query()->where('user_id', $this->id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Active within `messaging.online_window_minutes` (decision E7). Only this boolean is ever returned. */

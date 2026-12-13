@@ -17,6 +17,9 @@ use Illuminate\Support\Arr;
  */
 abstract class ListingResource extends JsonResource
 {
+    /** Load these with every listing (`with(ListingResource::WITH)` / `load(...)`): one query each, not one per listing. */
+    public const WITH = ['user.avatar', 'user.currentKey'];
+
     public function toArray(Request $request): array
     {
         $isOwner = $request->user() !== null && $this->user_id === $request->user()->id;
@@ -26,8 +29,9 @@ abstract class ListingResource extends JsonResource
             'seller' => new UserPublicResource($this->whenLoaded('user')),
             'is_owner' => $isOwner,
             'contact' => [
-                // Decision 2026-12-13: anyone but the owner; guests are sent to login by the frontend (R7)
-                'can_chat' => ! $isOwner,
+                // Not your own listing, and the seller has turned on chat (MQ2, BE-3.6.3).
+                // Guests get true too; the frontend sends them to login (R7).
+                'can_chat' => ! $isOwner && ($seller?->hasChatEnabled() ?? false),
                 'phone_available' => $seller?->phoneAvailableOnListings() ?? false,
             ],
         ]);

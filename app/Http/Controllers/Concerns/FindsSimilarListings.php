@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Http\Resources\ListingResource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -20,7 +21,7 @@ trait FindsSimilarListings
         $table = $query->getModel()->getTable();
         $district = $listing->user?->district;
 
-        $query->with('user.avatar')
+        $query->with(ListingResource::WITH)
             ->where("{$table}.category", $listing->category)
             ->whereKeyNot($listing->getKey());
 
