@@ -44,6 +44,19 @@ class RouteServiceProvider extends ServiceProvider
             });
         }
 
+        // Phone reveal (BE-2.3): per user, limit in config/marketplace.php.
+        RateLimiter::for('contact-reveal', function (Request $request) {
+            $message = 'You have looked up too many phone numbers. Please try again later.';
+
+            return Limit::perHour(config('marketplace.contact_reveal.per_hour'))
+                ->by('user:'.$request->user()?->id)
+                ->response(fn () => response()->json([
+                    'success' => false,
+                    'error' => $message,
+                    'message' => $message,
+                ], 429));
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')
