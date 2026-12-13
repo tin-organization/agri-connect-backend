@@ -23,6 +23,9 @@ Route::middleware(['user.jwt'])->group(function () {
 
     Route::delete('/produces/{produce}', [ProduceController::class, 'destroy']);
 
+    // Set the photos (keep some, add new ones) - owner only (FE-2.4)
+    Route::post('/produces/{produce}/images', [ProduceController::class, 'updateImages']);
+
     // Get user's own produces
     Route::get('/my-produces', [ProduceController::class, 'myProduces']);
 });

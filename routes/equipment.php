@@ -20,6 +20,9 @@ Route::middleware(['user.jwt'])->group(function () {
 
     Route::delete('/equipment/{equipment}', [EquipmentController::class, 'destroy']);
 
+    // Set the photos (keep some, add new ones) - owner only (BE-2.4.4)
+    Route::post('/equipment/{equipment}/images', [EquipmentController::class, 'updateImages']);
+
     // Get the user's own equipment
     Route::get('/my-equipment', [EquipmentController::class, 'myEquipment']);
 });

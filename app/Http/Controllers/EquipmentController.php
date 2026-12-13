@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\PaginatesListings;
 use App\Http\Controllers\Concerns\FindsSimilarListings;
+use App\Http\Controllers\Concerns\UpdatesListingImages;
 use App\Http\Requests\Equipment\StoreEquipmentRequest;
+use App\Http\Requests\Equipment\UpdateEquipmentImagesRequest;
 use App\Http\Requests\Equipment\UpdateEquipmentRequest;
 use App\Http\Resources\EquipmentResource;
 use App\Http\Controllers\Controller;
@@ -18,6 +20,7 @@ class EquipmentController extends Controller
 {
     use PaginatesListings;
     use FindsSimilarListings;
+    use UpdatesListingImages;
 
     /**
      * Display a listing of the resource.
@@ -165,22 +168,8 @@ class EquipmentController extends Controller
                 ], 403);
             }
 
-            $updateData = collect($request->validated())->except('images')->all();
-
-            if ($request->hasFile('images')) {
-                $uploadedUrls = $equipment->image_urls ?? [];
-                foreach ($request->file('images') as $image) {
-                    $uploadedFileUrl = cloudinary()->upload(
-                        $image->getRealPath(),
-                        ['folder' => 'equipment']
-                    )->getSecurePath();
-
-                    $uploadedUrls[] = $uploadedFileUrl;
-                }
-                $updateData['image_urls'] = $uploadedUrls;
-            }
-
-            $equipment->update($updateData);
+            // Details only; photos change through updateImages (BE-2.4.4)
+            $equipment->update($request->validated());
 
             return response()->json([
                 'success' => true,
@@ -194,6 +183,28 @@ class EquipmentController extends Controller
                 'message' => $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * Set the photos of the user's own equipment (BE-2.4.4): keep some, add new ones.
+     * Validation: UpdateEquipmentImagesRequest; the work: Concerns\UpdatesListingImages.
+     */
+    public function updateImages(UpdateEquipmentImagesRequest $request, Equipment $equipment): JsonResponse
+    {
+        if ($equipment->user_id !== auth()->id()) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Unauthorized. You can only modify your own equipment.',
+            ], 403);
+        }
+
+        $this->replaceListingImages($request, 'equipment');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Photos updated',
+            'data' => new EquipmentResource($equipment->fresh()->load('user.avatar')),
+        ]);
     }
 
     /**

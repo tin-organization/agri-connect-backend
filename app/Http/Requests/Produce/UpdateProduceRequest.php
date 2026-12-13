@@ -7,14 +7,13 @@ use App\Enums\ProduceUnit;
 use App\Http\Requests\ApiFormRequest;
 use Illuminate\Validation\Rule;
 
+/** Listing details only; photos change through POST /produces/{id}/images (UpdateProduceImagesRequest). */
 class UpdateProduceRequest extends ApiFormRequest
 {
     public function rules(): array
     {
         return [
             'title' => 'sometimes|required|string|max:255',
-            'image_urls' => 'sometimes|required|array|min:1|max:'.config('marketplace.images.max_count'),
-            'image_urls.*' => 'url',
             'description' => 'sometimes|required|string|min:10',
             'category' => ['sometimes', 'required', Rule::in(ProduceCategory::values())],
             'price' => 'sometimes|required|'.$this->priceRule(),
