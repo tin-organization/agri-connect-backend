@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Equipment;
+use App\Models\Message;
+use App\Models\Produce;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
@@ -23,8 +26,13 @@ class AppServiceProvider extends ServiceProvider
     {
         // Short names stored in polymorphic columns (e.g. media.medially_type = 'user').
         // Not enforced, so rows holding full class names still resolve.
+        // 'produce' / 'equipment' match App\Support\ListingTypes (listing cards in messages);
+        // 'message' owns message attachments in `media` (BE-3.1.8).
         Relation::morphMap([
             'user' => User::class,
+            'produce' => Produce::class,
+            'equipment' => Equipment::class,
+            'message' => Message::class,
         ]);
     }
 }

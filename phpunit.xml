@@ -28,6 +28,7 @@
         <env name="APP_KEY" value="base64:g6eLFwJtvVpQpl8CiCqOLQ3z/xf0XNa03mp1maNFmm4=" force="true"/>
         <env name="JWT_SECRET" value="236d01bd8c45d0c8b4ed55d6138c29b6bc186332ebab7147869c61f25ef09fad" force="true"/>
         <env name="NID_HASH_KEY" value="base64:lN4Qp1Ya3JXQq3kbE7pSnhDDg2kkdkDNz8DnJR/uInQ=" force="true"/>
+        <env name="MESSAGING_BACKUP_KEY" value="base64:3q2+7wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" force="true"/>
         <env name="DB_CONNECTION" value="sqlite" force="true"/>
         <env name="DB_DATABASE" value=":memory:" force="true"/>
         <env name="DB_URL" value="" force="true"/>

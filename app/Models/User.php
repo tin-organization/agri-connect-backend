@@ -47,6 +47,8 @@ class User extends Authenticatable implements JWTSubject
         'division',
         'upazila',
         'address_line',
+        // Online status shows only `online` (BE-3.6), never the time.
+        'last_active_at',
     ];
 
     protected $casts = [
@@ -54,6 +56,7 @@ class User extends Authenticatable implements JWTSubject
         'phone_verified_at' => 'datetime',
         'profile_completed_at' => 'datetime',
         'password_changed_at' => 'datetime',
+        'last_active_at' => 'datetime',
         'show_phone_on_listings' => 'boolean',
         'nid_encrypted' => 'encrypted',
     ];
@@ -144,5 +147,45 @@ class User extends Authenticatable implements JWTSubject
     public function consultations()
     {
         return $this->hasMany(Consultation::class);
+    }
+
+    /** Conversations the user takes part in (through conversation_participants). */
+    public function conversations()
+    {
+        return $this->belongsToMany(Conversation::class, 'conversation_participants')
+            ->withPivot([
+                'last_read_message_id',
+                'pinned_at',
+                'muted_at',
+                'archived_at',
+                'cleared_up_to_message_id',
+                'deleted_at',
+            ])
+            ->withTimestamps();
+    }
+
+    /** The user's messaging key pairs, all versions (decision E1). */
+    public function messagingKeys()
+    {
+        return $this->hasMany(UserKey::class);
+    }
+
+    /** The current messaging key pair, or null if the user hasn't turned on chat (MQ2). */
+    public function currentKey()
+    {
+        return $this->hasOne(UserKey::class)->ofMany('version', 'max');
+    }
+
+    /** Active within `messaging.online_window_minutes` (decision E7). Only this boolean is ever returned. */
+    public function isOnline(): bool
+    {
+        return $this->last_active_at !== null
+            && $this->last_active_at->gte(now()->subMinutes(config('messaging.online_window_minutes')));
+    }
+
+    /** The PIN-protected backup of the private key (decision E2). */
+    public function keyBackup()
+    {
+        return $this->hasOne(KeyBackup::class);
     }
 }
