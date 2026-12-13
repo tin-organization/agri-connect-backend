@@ -8,7 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * A conversation as seen by the current user (plan §3.5, BE-3.5.12).
  * Prepare it with InboxService::prepare() (participants, both users with avatars, the user's
- * keys, `unread_count`, `lastVisibleMessage`).
+ * keys, `unread_count`, `latest_card`, `lastVisibleMessage`).
  *
  * `keys` are only the current user's locked conversation keys, one per version.
  * `other_user.online` is a boolean; the exact last-active time is never returned.
@@ -34,6 +34,8 @@ class ConversationResource extends JsonResource
                 : null,
             'last_message_at' => $this->last_message_at?->toIso8601String(),
             'unread_count' => (int) ($this->unread_count ?? 0),
+            // E22 (BE-3.9): { message_id, listing_type, listing_id } of the newest card I can see, or null.
+            'latest_card' => $this->latest_card ?? null,
             'pinned' => $mine?->pinned_at !== null,
             'muted' => $mine?->muted_at !== null,
             'archived' => $mine?->archived_at !== null,

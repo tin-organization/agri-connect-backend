@@ -71,7 +71,8 @@ class InboxService
 
     /**
      * Load what ConversationResource needs for these conversations, as seen by $user:
-     * participants, both users with avatars, the user's keys, unread counts, last visible message.
+     * participants, both users with avatars, the user's keys, unread counts, last visible message,
+     * latest listing card.
      */
     public function prepare(Collection $conversations, User $user): Collection
     {
@@ -83,9 +84,12 @@ class InboxService
         ]);
 
         $unread = $this->unreadCounts($user, $conversations->modelKeys());
+        $cards = $this->latestCards($user, $conversations->modelKeys());
 
         foreach ($conversations as $conversation) {
             $conversation->setAttribute('unread_count', $unread[$conversation->id] ?? 0);
+            // Read-only display data, like unread_count: never save a prepared conversation.
+            $conversation->setAttribute('latest_card', $cards[$conversation->id] ?? null);
             $conversation->setRelation('lastVisibleMessage', $this->lastVisibleMessage($conversation, $user));
         }
 
@@ -126,16 +130,54 @@ class InboxService
         return $conversation->participants()->where('user_id', $user->id)->first();
     }
 
+    /**
+     * The latest listing card each conversation shows this user (BE-3.9, E22): the newest message
+     * with a card that they can still see and that wasn't deleted for everyone. Two queries for any
+     * number of conversations. The frontend skips sending a card that is already the latest one.
+     *
+     * @return array<int, array{message_id: int, listing_type: string, listing_id: int}> conversation id => card
+     */
+    public function latestCards(User $user, array $conversationIds): array
+    {
+        if ($conversationIds === []) {
+            return [];
+        }
+
+        $latestIds = $this->visibleRowsQuery($user)
+            ->whereIn('messages.conversation_id', $conversationIds)
+            ->whereNotNull('messages.listing_type')
+            ->whereNull('messages.deleted_for_everyone_at')
+            ->groupBy('messages.conversation_id')
+            ->selectRaw('MAX(messages.id) as id')
+            ->pluck('id');
+
+        return DB::table('messages')
+            ->whereIn('id', $latestIds)
+            ->get(['id', 'conversation_id', 'listing_type', 'listing_id'])
+            ->mapWithKeys(fn ($row) => [(int) $row->conversation_id => [
+                'message_id' => (int) $row->id,
+                'listing_type' => $row->listing_type,
+                'listing_id' => (int) $row->listing_id,
+            ]])
+            ->all();
+    }
+
     private function unreadQuery(User $user): QueryBuilder
+    {
+        return $this->visibleRowsQuery($user)
+            ->whereNotNull('messages.sender_id')
+            ->where('messages.sender_id', '<>', $user->id)
+            ->whereNull('messages.deleted_for_everyone_at')
+            ->whereRaw('messages.id > COALESCE(me.last_read_message_id, 0)');
+    }
+
+    /** Message rows the user can see (after their cleared point, not hidden), joined to their participant row as `me`. */
+    private function visibleRowsQuery(User $user): QueryBuilder
     {
         return DB::table('messages')
             ->join('conversation_participants as me', function ($join) use ($user) {
                 $join->on('me.conversation_id', '=', 'messages.conversation_id')->where('me.user_id', '=', $user->id);
             })
-            ->whereNotNull('messages.sender_id')
-            ->where('messages.sender_id', '<>', $user->id)
-            ->whereNull('messages.deleted_for_everyone_at')
-            ->whereRaw('messages.id > COALESCE(me.last_read_message_id, 0)')
             ->whereRaw('messages.id > COALESCE(me.cleared_up_to_message_id, 0)')
             ->whereNotExists(fn (QueryBuilder $q) => $q->from('message_hidden')
                 ->whereColumn('message_hidden.message_id', 'messages.id')
