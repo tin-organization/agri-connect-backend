@@ -28,6 +28,16 @@ return [
         'max' => 999999.99,
     ],
 
+    // Phone reveal: GET /listings/{type}/{id}/contact, per user (BE-2.3)
+    'contact_reveal' => [
+        'per_hour' => 20,
+    ],
+
+    // "Similar listings" on the details pages (BE-2.2)
+    'similar' => [
+        'limit' => 6,
+    ],
+
     'pagination' => [
         'default_per_page' => 15,
         'max_per_page' => 50,

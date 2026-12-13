@@ -3,20 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\PaginatesListings;
+use App\Http\Controllers\Concerns\FindsSimilarListings;
+use App\Http\Controllers\Concerns\UpdatesListingImages;
 use App\Http\Requests\Produce\StoreProduceRequest;
+use App\Http\Requests\Produce\UpdateProduceImagesRequest;
 use App\Http\Requests\Produce\UpdateProduceRequest;
 use App\Http\Resources\ProduceResource;
 use App\Models\Produce;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Validator;
 use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
-use Illuminate\Support\Facades\DB;
 
 
 class ProduceController extends Controller
 {
     use PaginatesListings;
+    use FindsSimilarListings;
+    use UpdatesListingImages;
 
     /**
      * Display a listing of the resource.
@@ -130,6 +133,19 @@ class ProduceController extends Controller
     }
 
     /**
+     * Similar produce for the details page (BE-2.2): same category, available only, same district first, newest.
+     */
+    public function similar(Produce $produce): JsonResponse
+    {
+        $produce->loadMissing('user');
+
+        return response()->json([
+            'success' => true,
+            'data' => ProduceResource::collection($this->similarListings(Produce::available(), $produce)),
+        ]);
+    }
+
+    /**
      * Update the specified resource in storage.
      */
     public function update(UpdateProduceRequest $request, Produce $produce): JsonResponse
@@ -229,111 +245,24 @@ class ProduceController extends Controller
     }
 
     /**
-     * Add images to existing produce.
+     * Set the photos of the user's own produce (BE-2.4): keep some, add new ones.
+     * Validation: UpdateProduceImagesRequest; the work: Concerns\UpdatesListingImages.
      */
-    public function addImages(Request $request, Produce $produce): JsonResponse
+    public function updateImages(UpdateProduceImagesRequest $request, Produce $produce): JsonResponse
     {
-        try {
-            // Ownership check
-            if ($produce->user_id !== auth()->id()) {
-                return response()->json([
-                    'success' => false,
-                    'error' => 'Unauthorized. You can only modify your own produce.'
-                ], 403);
-            }
-
-            $validator = Validator::make($request->all(), [
-                'images' => 'required|array|min:1|max:5',
-                'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:5120',
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'success' => false,
-                    'error' => 'Validation failed',
-                    'errors' => $validator->errors()
-                ], 422);
-            }
-
-            $currentImages = $produce->image_urls ?? [];
-            if (count($currentImages) + count($request->file('images')) > 5) {
-                return response()->json([
-                    'success' => false,
-                    'error' => 'You can only have a maximum of 5 images per produce.'
-                ], 422);
-            }
-
-            foreach ($request->file('images') as $image) {
-                $uploadedFileUrl = cloudinary()->upload(
-                    $image->getRealPath(),
-                    ['folder' => 'produces']
-                )->getSecurePath();
-
-                $currentImages[] = $uploadedFileUrl;
-            }
-
-            $produce->update(['image_urls' => $currentImages]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Images added successfully',
-                'data' => new ProduceResource($produce->fresh()->load('user.avatar'))
-            ]);
-        } catch (\Exception $e) {
+        if ($produce->user_id !== auth()->id()) {
             return response()->json([
                 'success' => false,
-                'error' => 'Failed to add images',
-                'message' => $e->getMessage()
-            ], 500);
+                'error' => 'Unauthorized. You can only modify your own produce.',
+            ], 403);
         }
-    }
 
-    /**
-     * Remove images from existing produce.
-     */
-    public function removeImages(Request $request, Produce $produce): JsonResponse
-    {
-        try {
-            // Ownership check
-            if ($produce->user_id !== auth()->id()) {
-                return response()->json([
-                    'success' => false,
-                    'error' => 'Unauthorized. You can only modify your own produce.'
-                ], 403);
-            }
+        $this->replaceListingImages($request, 'produces');
 
-            $validator = Validator::make($request->all(), [
-                'image_urls' => 'required|array|min:1',
-                'image_urls.*' => 'url'
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'success' => false,
-                    'error' => 'Validation failed',
-                    'errors' => $validator->errors()
-                ], 422);
-            }
-
-            $currentImages = $produce->image_urls ?? [];
-            $toRemove = $request->image_urls;
-
-            // Filter out removed images
-            $newImages = array_values(array_diff($currentImages, $toRemove));
-
-            $produce->update(['image_urls' => $newImages]);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Images removed successfully',
-                'data' => new ProduceResource($produce->fresh()->load('user.avatar'))
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Failed to remove images',
-                'message' => $e->getMessage()
-            ], 500);
-        }
+        return response()->json([
+            'success' => true,
+            'message' => 'Photos updated',
+            'data' => new ProduceResource($produce->fresh()->load('user.avatar')),
+        ]);
     }
 }

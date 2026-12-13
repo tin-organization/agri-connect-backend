@@ -2,19 +2,9 @@
 
 namespace App\Http\Resources;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
-
 /**
- * Keeps the existing Produce response fields, but replaces the nested user with
- * the public user shape so no private user data leaks.
+ * A produce listing: its own fields plus `seller`, `is_owner` and `contact` (see ListingResource).
  */
-class ProduceResource extends JsonResource
+class ProduceResource extends ListingResource
 {
-    public function toArray(Request $request): array
-    {
-        return array_merge(parent::toArray($request), [
-            'user' => new UserPublicResource($this->whenLoaded('user')),
-        ]);
-    }
 }

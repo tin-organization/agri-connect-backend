@@ -3,11 +3,18 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Http\Request;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 use Symfony\Component\HttpFoundation\Response;
 
-class UserJWTMiddleware
+/**
+ * Logs in the user from the JWT, or answers 401.
+ * Implements AuthenticatesRequests (a marker interface) so Laravel's middleware priority runs it
+ * before `throttle:*`: rate limiters keyed by user (e.g. `contact-reveal`) then see the user this
+ * middleware checked, not the guard's own lazy reading of the token (BE-2.3).
+ */
+class UserJWTMiddleware implements AuthenticatesRequests
 {
     public function handle(Request $request, Closure $next): Response
     {
@@ -19,8 +26,7 @@ class UserJWTMiddleware
             }
 
             // Decision Q8: a password reset ends every login made before it.
-            if ($user->password_changed_at
-                && JWTAuth::getPayload()->get('iat') < $user->password_changed_at->getTimestamp()) {
+            if ($user->passwordChangedSince((int) JWTAuth::getPayload()->get('iat'))) {
                 return response()->json([
                     'error' => 'Unauthorized',
                     'message' => 'Your password was changed. Please log in again.',
@@ -29,6 +35,8 @@ class UserJWTMiddleware
         } catch (\Exception $e) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
+
+        auth()->setUser($user);
 
         return $next($request);
     }
