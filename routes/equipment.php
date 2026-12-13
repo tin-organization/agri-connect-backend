@@ -7,6 +7,7 @@ use App\Http\Controllers\EquipmentController;
 Route::middleware(['user.jwt.optional'])->group(function () {
     Route::get('/equipment', [EquipmentController::class, 'index']);
     Route::get('/equipment/{equipment}', [EquipmentController::class, 'show']);
+    Route::get('/equipment/{equipment}/similar', [EquipmentController::class, 'similar']);
 });
 
 Route::middleware(['user.jwt'])->group(function () {

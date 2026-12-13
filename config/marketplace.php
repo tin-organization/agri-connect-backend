@@ -28,6 +28,11 @@ return [
         'max' => 999999.99,
     ],
 
+    // "Similar listings" on the details pages (BE-2.2)
+    'similar' => [
+        'limit' => 6,
+    ],
+
     'pagination' => [
         'default_per_page' => 15,
         'max_per_page' => 50,

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\PaginatesListings;
+use App\Http\Controllers\Concerns\FindsSimilarListings;
 use App\Http\Requests\Produce\StoreProduceRequest;
 use App\Http\Requests\Produce\UpdateProduceRequest;
 use App\Http\Resources\ProduceResource;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 class ProduceController extends Controller
 {
     use PaginatesListings;
+    use FindsSimilarListings;
 
     /**
      * Display a listing of the resource.
@@ -127,6 +129,19 @@ class ProduceController extends Controller
                 'message' => $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * Similar produce for the details page (BE-2.2): same category, available only, same district first, newest.
+     */
+    public function similar(Produce $produce): JsonResponse
+    {
+        $produce->loadMissing('user');
+
+        return response()->json([
+            'success' => true,
+            'data' => ProduceResource::collection($this->similarListings(Produce::available(), $produce)),
+        ]);
     }
 
     /**

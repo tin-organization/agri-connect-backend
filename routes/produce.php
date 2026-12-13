@@ -8,6 +8,7 @@ use App\Http\Controllers\ProducePurchaseController;
 Route::middleware(['user.jwt.optional'])->group(function () {
     Route::get('/produces', [ProduceController::class, 'index']);
     Route::get('/produces/{produce}', [ProduceController::class, 'show']);
+    Route::get('/produces/{produce}/similar', [ProduceController::class, 'similar']);
 });
 //Route::get('/produces', [ProduceController::class, 'index'])->middleware('produce_location');
 

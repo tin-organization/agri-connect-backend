@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\PaginatesListings;
+use App\Http\Controllers\Concerns\FindsSimilarListings;
 use App\Http\Requests\Equipment\StoreEquipmentRequest;
 use App\Http\Requests\Equipment\UpdateEquipmentRequest;
 use App\Http\Resources\EquipmentResource;
@@ -16,6 +17,7 @@ use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 class EquipmentController extends Controller
 {
     use PaginatesListings;
+    use FindsSimilarListings;
 
     /**
      * Display a listing of the resource.
@@ -135,6 +137,19 @@ class EquipmentController extends Controller
                 'message' => $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * Similar equipment for the details page (BE-2.2): same category, same district first, newest.
+     */
+    public function similar(Equipment $equipment): JsonResponse
+    {
+        $equipment->loadMissing('user');
+
+        return response()->json([
+            'success' => true,
+            'data' => EquipmentResource::collection($this->similarListings(Equipment::query(), $equipment)),
+        ]);
     }
 
     /**
