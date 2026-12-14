@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\BlogResource;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Models\Blog;
 use App\Models\User;
@@ -91,6 +92,11 @@ class BlogController extends Controller
     {
         $blog = Blog::findOrFail($id);
 
+        // Only the author may edit (checked before validation and any upload)
+        if ($refusal = $this->refuseUnlessAuthor($blog, 'update')) {
+            return $refusal;
+        }
+
         $validated = $request->validate([
             'title' => 'sometimes|string|max:255',
             'description' => 'sometimes|string|min:10',
@@ -127,6 +133,11 @@ class BlogController extends Controller
     {
         $blog = Blog::findOrFail($id);
 
+        // Only the author may delete (checked before the image is removed)
+        if ($refusal = $this->refuseUnlessAuthor($blog, 'delete')) {
+            return $refusal;
+        }
+
         if ($blog->public_id) {
             Cloudinary::destroy($blog->public_id);
         }
@@ -134,6 +145,18 @@ class BlogController extends Controller
         $blog->delete();
 
         return response()->json(['message' => 'Blog deleted successfully!']);
+    }
+
+    /** 403 unless the logged-in user wrote the blog; null when they did. */
+    private function refuseUnlessAuthor(Blog $blog, string $action): ?JsonResponse
+    {
+        if ((int) $blog->user_id === (int) Auth::id()) {
+            return null;
+        }
+
+        $error = "Unauthorized. You can only {$action} your own blogs.";
+
+        return response()->json(['success' => false, 'error' => $error, 'message' => $error], 403);
     }
 
     // Blogs by category

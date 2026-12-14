@@ -9,6 +9,7 @@ use App\Http\Requests\Equipment\StoreEquipmentRequest;
 use App\Http\Requests\Equipment\UpdateEquipmentImagesRequest;
 use App\Http\Requests\Equipment\UpdateEquipmentRequest;
 use App\Http\Resources\EquipmentResource;
+use App\Http\Resources\ListingResource;
 use App\Http\Controllers\Controller;
 use App\Models\Equipment;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class EquipmentController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            $query = Equipment::with('user.avatar');
+            $query = Equipment::with(ListingResource::WITH);
 
             // Filter by category
             if ($request->filled('category')) {
@@ -112,7 +113,7 @@ class EquipmentController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Equipment created successfully',
-                'data' => new EquipmentResource($equipment->load('user.avatar'))
+                'data' => new EquipmentResource($equipment->load(ListingResource::WITH))
             ], 201);
         } catch (\Exception $e) {
             return response()->json([
@@ -131,7 +132,7 @@ class EquipmentController extends Controller
         try {
             return response()->json([
                 'success' => true,
-                'data' => new EquipmentResource($equipment->load('user.avatar'))
+                'data' => new EquipmentResource($equipment->load(ListingResource::WITH))
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -174,7 +175,7 @@ class EquipmentController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Equipment updated successfully',
-                'data' => new EquipmentResource($equipment->fresh()->load('user.avatar'))
+                'data' => new EquipmentResource($equipment->fresh()->load(ListingResource::WITH))
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -203,7 +204,7 @@ class EquipmentController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Photos updated',
-            'data' => new EquipmentResource($equipment->fresh()->load('user.avatar')),
+            'data' => new EquipmentResource($equipment->fresh()->load(ListingResource::WITH)),
         ]);
     }
 
@@ -241,7 +242,7 @@ class EquipmentController extends Controller
     public function myEquipment(Request $request): JsonResponse
     {
         try {
-            $query = Equipment::where('user_id', auth()->id())->with('user.avatar');
+            $query = Equipment::where('user_id', auth()->id())->with(ListingResource::WITH);
 
             // Filter by category
             if ($request->filled('category')) {

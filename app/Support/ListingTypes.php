@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The listing types used in URLs and messages (`produce`, `equipment`) and their models.
- * Shared by the phone reveal (BE-2.3) and, later, listing cards in messages (BE-3.1.6).
+ * Shared by the phone reveal (BE-2.3) and listing cards in messages (BE-3).
+ * Keep in step with the morph map in AppServiceProvider (same names).
  */
 class ListingTypes
 {

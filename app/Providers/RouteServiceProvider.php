@@ -57,6 +57,31 @@ class RouteServiceProvider extends ServiceProvider
                 ], 429));
         });
 
+        // Messaging (BE-3.2.3, plan §3.10): per user; limits in config/messaging.php.
+        RateLimiter::for('messages-send', function (Request $request) {
+            return Limit::perMinute(config('messaging.rate_limits.messages_per_minute'))
+                ->by('user:'.$request->user()?->id)
+                ->response(self::tooMany('You are sending messages too quickly. Please wait a moment.'));
+        });
+
+        RateLimiter::for('conversations-start', function (Request $request) {
+            return Limit::perHour(config('messaging.rate_limits.conversations_per_hour'))
+                ->by('user:'.$request->user()?->id)
+                ->response(self::tooMany('You have started too many new chats. Please try again later.'));
+        });
+
+        // PIN unlock attempts: on top of the lock on each backup (MQ1), also per IP.
+        RateLimiter::for('key-unlock', function (Request $request) {
+            $tooMany = self::tooMany('Too many attempts. Please try again later.');
+
+            return [
+                Limit::perHour(config('messaging.rate_limits.key_unlock_per_hour'))
+                    ->by('user:'.$request->user()?->id)->response($tooMany),
+                Limit::perHour(config('messaging.rate_limits.key_unlock_per_hour_per_ip'))
+                    ->by('ip:'.$request->ip())->response($tooMany),
+            ];
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')
@@ -65,5 +90,15 @@ class RouteServiceProvider extends ServiceProvider
             Route::middleware('web')
                 ->group(base_path('routes/web.php'));
         });
+    }
+
+    /** The JSON 429 response used by the limiters above. */
+    private static function tooMany(string $message): \Closure
+    {
+        return fn () => response()->json([
+            'success' => false,
+            'error' => $message,
+            'message' => $message,
+        ], 429);
     }
 }

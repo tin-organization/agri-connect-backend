@@ -5,6 +5,7 @@ namespace Tests\Feature\Listing;
 use App\Models\Equipment;
 use App\Models\Produce;
 use App\Models\User;
+use App\Models\UserKey;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPOpenSourceSaver\JWTAuth\Facades\JWTAuth;
 use Tests\TestCase;
@@ -16,9 +17,16 @@ class ListingResourceTest extends TestCase
 
     private const SELLER_KEYS = ['id', 'name', 'avatar_url', 'district', 'member_since'];
 
-    private function seller(array $attributes = []): User
+    /** A seller who has turned on chat (a messaging key), unless $chat is false (MQ2). */
+    private function seller(array $attributes = [], bool $chat = true): User
     {
-        return User::factory()->completeProfile()->create($attributes);
+        $user = User::factory()->completeProfile()->create($attributes);
+
+        if ($chat) {
+            UserKey::create(['user_id' => $user->id, 'version' => 1, 'public_key' => 'cHVibGlj']);
+        }
+
+        return $user;
     }
 
     private function produceBy(User $user): Produce
@@ -83,6 +91,28 @@ class ListingResourceTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.is_owner', false)
             ->assertJsonPath('data.contact.can_chat', true);
+    }
+
+    public function test_can_chat_is_false_until_the_seller_turns_on_chat(): void
+    {
+        $seller = $this->seller(['show_phone_on_listings' => true], chat: false);
+        $produce = $this->produceBy($seller);
+        $equipment = $this->equipmentBy($seller);
+        $viewer = User::factory()->create();
+
+        $this->getJson("/api/produces/{$produce->id}")
+            ->assertJsonPath('data.contact', ['can_chat' => false, 'phone_available' => true]);
+        $this->actingAsJwt($viewer)->getJson("/api/equipment/{$equipment->id}")
+            ->assertJsonPath('data.contact.can_chat', false);
+        $this->actingAsJwt($viewer)->getJson('/api/produces')
+            ->assertJsonPath('data.0.contact.can_chat', false);
+
+        UserKey::create(['user_id' => $seller->id, 'version' => 1, 'public_key' => 'cHVibGlj']);
+
+        $this->actingAsJwt($viewer)->getJson("/api/produces/{$produce->id}")
+            ->assertJsonPath('data.contact.can_chat', true);
+        $this->actingAsJwt($viewer)->getJson('/api/equipment')
+            ->assertJsonPath('data.0.contact.can_chat', true);
     }
 
     public function test_a_bad_token_on_a_public_route_is_treated_as_a_guest_not_401(): void

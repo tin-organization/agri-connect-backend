@@ -37,6 +37,8 @@ class UserJWTMiddleware implements AuthenticatesRequests
         }
 
         auth()->setUser($user);
+        // Online status (BE-3.6.1): only a user checked here counts as active.
+        UpdateLastActive::markChecked($request, $user);
 
         return $next($request);
     }

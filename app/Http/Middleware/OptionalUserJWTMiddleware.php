@@ -31,6 +31,8 @@ class OptionalUserJWTMiddleware
 
         if ($user && ! $stale) {
             auth()->setUser($user);
+            // Online status (BE-3.6.1): browsing logged in counts as active.
+            UpdateLastActive::markChecked($request, $user);
         } else {
             // The JWT guard reads the token again on the first auth() call (from the header,
             // or the server variables as a fallback); with both gone the request stays a guest.
