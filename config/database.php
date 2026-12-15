@@ -77,6 +77,17 @@ return [
             'search_path' => 'public',
             'schema' => env('DB_SCHEMA', 'public'),
             'sslmode' => 'prefer',
+            'options' => extension_loaded('pdo_pgsql') ? [
+                // One round trip per query instead of three (prepare, run, discard): the database is
+                // far away, so each one costs ~50 ms. Values are still sent apart from the SQL.
+                // The constant moved in PHP 8.4; the old name is deprecated from 8.5.
+                (defined('Pdo\\Pgsql::ATTR_DISABLE_PREPARES')
+                    ? constant('Pdo\\Pgsql::ATTR_DISABLE_PREPARES')
+                    : constant('PDO::PGSQL_ATTR_DISABLE_PREPARES')) => true,
+                // Keep the connection open between requests (saves ~400 ms each). Each PHP process holds
+                // one, so check the database's connection limit before turning it on on a server.
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', false),
+            ] : [],
         ],
 
         'sqlsrv' => [
