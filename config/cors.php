@@ -33,7 +33,9 @@ return [
 
     'exposed_headers' => ['*'],
 
-    'max_age' => 0,
+    // Backend decision SP6 (2026-12-20): cache preflight OPTIONS answers (seconds) so every
+    // authorized call doesn't pay a separate round trip.
+    'max_age' => 600,
 
     'supports_credentials' => true,
 
