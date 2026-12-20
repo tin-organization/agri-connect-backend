@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\MessageType;
+use App\Models\Message;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,6 +17,24 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class MessageResource extends JsonResource
 {
+    /**
+     * The broadcast shape (BE-4.4): the same fields as the API message, minus `is_mine`.
+     * One payload goes to both participants on private-conversation.{id}, so each browser
+     * works out "mine" from sender_id. Load `attachments` / set the `listing` relation first.
+     *
+     * @return array<string, mixed>
+     */
+    public static function broadcast(Message $message): array
+    {
+        $request = Request::create('/');
+        $request->setUserResolver(fn () => null);
+
+        $data = (new self($message))->resolve($request);
+        unset($data['is_mine']);
+
+        return $data;
+    }
+
     public function toArray(Request $request): array
     {
         $isSystem = $this->type === MessageType::SYSTEM;

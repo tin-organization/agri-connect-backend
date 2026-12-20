@@ -12,6 +12,7 @@ use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
 use App\Models\User;
+use App\Services\Messaging\ChatBroadcaster;
 use App\Services\Messaging\InboxService;
 use App\Services\Messaging\MessageService;
 use Illuminate\Http\JsonResponse;
@@ -24,8 +25,10 @@ class ConversationController extends Controller
 {
     use FindsConversations;
 
-    public function __construct(private readonly InboxService $inbox)
-    {
+    public function __construct(
+        private readonly InboxService $inbox,
+        private readonly ChatBroadcaster $broadcasts,
+    ) {
     }
 
     /** GET /conversations?search=&filter=&per_page= : the contact list. */
@@ -115,6 +118,8 @@ class ConversationController extends Controller
 
         if ($messageId > (int) $participant->last_read_message_id) {
             $participant->forceFill(['last_read_message_id' => $messageId])->save();
+            // Instant read ticks for the other user, and the reader's inbox/unread badge (BE-4.5).
+            $this->broadcasts->messagesRead($conversation, $user, $messageId);
         }
 
         return response()->json(['success' => true, 'data' => [
@@ -150,6 +155,8 @@ class ConversationController extends Controller
         }
 
         $participant->save();
+        // Ordering and the unread total (mute) may have changed for this user's inbox (BE-4.5).
+        $this->broadcasts->stateChanged($conversation, $user);
 
         return response()->json(['success' => true, 'data' => $this->resource($conversation->unsetRelation('participants'))]);
     }

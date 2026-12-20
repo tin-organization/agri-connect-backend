@@ -103,7 +103,7 @@ class InboxService
             return [];
         }
 
-        return $this->unreadQuery($user)
+        return $this->unreadQuery($user->id)
             ->whereIn('messages.conversation_id', $conversationIds)
             ->groupBy('messages.conversation_id')
             ->selectRaw('messages.conversation_id, COUNT(*) as unread')
@@ -112,10 +112,15 @@ class InboxService
             ->all();
     }
 
-    /** The navbar badge: unread messages in chats the user hasn't deleted or muted. */
-    public function totalUnread(User $user): int
+    /**
+     * The navbar badge: unread messages in chats the user hasn't deleted or muted.
+     * Also takes a user id, so chat broadcasts can compute it without loading the user (BE-4.5).
+     */
+    public function totalUnread(User|int $user): int
     {
-        return $this->unreadQuery($user)
+        $userId = $user instanceof User ? $user->id : $user;
+
+        return $this->unreadQuery($userId)
             ->whereNull('me.deleted_at')
             ->whereNull('me.muted_at')
             ->count();
@@ -143,7 +148,7 @@ class InboxService
             return [];
         }
 
-        $latestIds = $this->visibleRowsQuery($user)
+        $latestIds = $this->visibleRowsQuery($user->id)
             ->whereIn('messages.conversation_id', $conversationIds)
             ->whereNotNull('messages.listing_type')
             ->whereNull('messages.deleted_for_everyone_at')
@@ -162,26 +167,26 @@ class InboxService
             ->all();
     }
 
-    private function unreadQuery(User $user): QueryBuilder
+    private function unreadQuery(int $userId): QueryBuilder
     {
-        return $this->visibleRowsQuery($user)
+        return $this->visibleRowsQuery($userId)
             ->whereNotNull('messages.sender_id')
-            ->where('messages.sender_id', '<>', $user->id)
+            ->where('messages.sender_id', '<>', $userId)
             ->whereNull('messages.deleted_for_everyone_at')
             ->whereRaw('messages.id > COALESCE(me.last_read_message_id, 0)');
     }
 
     /** Message rows the user can see (after their cleared point, not hidden), joined to their participant row as `me`. */
-    private function visibleRowsQuery(User $user): QueryBuilder
+    private function visibleRowsQuery(int $userId): QueryBuilder
     {
         return DB::table('messages')
-            ->join('conversation_participants as me', function ($join) use ($user) {
-                $join->on('me.conversation_id', '=', 'messages.conversation_id')->where('me.user_id', '=', $user->id);
+            ->join('conversation_participants as me', function ($join) use ($userId) {
+                $join->on('me.conversation_id', '=', 'messages.conversation_id')->where('me.user_id', '=', $userId);
             })
             ->whereRaw('messages.id > COALESCE(me.cleared_up_to_message_id, 0)')
             ->whereNotExists(fn (QueryBuilder $q) => $q->from('message_hidden')
                 ->whereColumn('message_hidden.message_id', 'messages.id')
-                ->where('message_hidden.user_id', $user->id));
+                ->where('message_hidden.user_id', $userId));
     }
 
     /** The newest visible, non-system message (the contact list's preview line). */
