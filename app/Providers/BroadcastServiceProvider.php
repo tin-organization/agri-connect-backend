@@ -12,7 +12,9 @@ class BroadcastServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Broadcast::routes();
+        // Channel authorisation for the frontend's Echo/Pusher client: POST /api/broadcasting/auth
+        // with the same JWT as the rest of the API (BE-4.2, plan §3.7).
+        Broadcast::routes(['prefix' => 'api', 'middleware' => ['user.jwt']]);
 
         require base_path('routes/channels.php');
     }

@@ -28,8 +28,10 @@ use Throwable;
  */
 class MessageService
 {
-    public function __construct(private readonly KeyService $keys)
-    {
+    public function __construct(
+        private readonly KeyService $keys,
+        private readonly ChatBroadcaster $broadcasts,
+    ) {
     }
 
     /**
@@ -138,7 +140,7 @@ class MessageService
         $uploads = $this->upload($conversation, $files);
 
         try {
-            return DB::transaction(function () use ($conversation, $sender, $content, $listing, $replyToId, $uploads) {
+            $message = DB::transaction(function () use ($conversation, $sender, $content, $listing, $replyToId, $uploads) {
                 $message = Message::create([
                     'conversation_id' => $conversation->id,
                     'sender_id' => $sender->id,
@@ -175,6 +177,12 @@ class MessageService
 
             throw $e;
         }
+
+        // Real-time (BE-4.5), after the commit: the sent message and both users' inboxes.
+        $message->setRelation('listing', $listing);
+        $this->broadcasts->messageSent($conversation, $message);
+
+        return $message;
     }
 
     /**
@@ -206,6 +214,9 @@ class MessageService
             'edited_at' => now(),
         ])->save();
 
+        // Inbox previews update at once; the open thread picks the edit up via polling `changes`.
+        $this->broadcasts->messageEdited($message->conversation);
+
         return $message;
     }
 
@@ -215,6 +226,8 @@ class MessageService
         $this->assertParticipant($message->conversation, $user);
 
         $message->hiddenFor()->syncWithoutDetaching([$user->id => ['created_at' => now()]]);
+
+        $this->broadcasts->messageHidden($message->conversation, $user);
     }
 
     /**
@@ -261,7 +274,10 @@ class MessageService
 
         $this->deleteFromCloudinary($publicIds);
 
-        return $message->setRelation('attachments', collect());
+        $message->setRelation('attachments', collect());
+        $this->broadcasts->messageDeleted($message->conversation, $message);
+
+        return $message;
     }
 
     /**
@@ -314,6 +330,7 @@ class MessageService
         });
 
         $this->deleteFromCloudinary($publicIds);
+        $this->broadcasts->conversationDeleted($conversation, $user->id, $wiped);
 
         return $wiped;
     }
