@@ -23,10 +23,13 @@ use Illuminate\Support\Facades\DB;
  */
 class InboxService
 {
-    /** The user's visible messages in one conversation. */
-    public function visibleMessages(Conversation $conversation, User $user): Builder
+    /**
+     * The user's visible messages in one conversation. `$participant` is the user's row when the
+     * caller already has it (BE-6.3.1), so the same lookup is not repeated for every query.
+     */
+    public function visibleMessages(Conversation $conversation, User $user, ?ConversationParticipant $participant = null): Builder
     {
-        $cleared = (int) $this->participant($conversation, $user)?->cleared_up_to_message_id;
+        $cleared = (int) ($participant ?? $this->participant($conversation, $user))?->cleared_up_to_message_id;
 
         return $conversation->messages()->getQuery()
             ->where('messages.id', '>', $cleared)
@@ -71,29 +74,70 @@ class InboxService
 
     /**
      * Load what ConversationResource needs for these conversations, as seen by $user:
-     * participants, both users with avatars, the user's keys, unread counts, last visible message,
-     * latest listing card.
+     * participants, the other user with avatar, the user's keys, unread counts, last visible
+     * message, latest listing card. Everything is loaded in bulk, whatever the page size.
      */
     public function prepare(Collection $conversations, User $user): Collection
     {
-        $conversations->load([
+        if ($conversations->isEmpty()) {
+            return $conversations;
+        }
+
+        $conversations->loadMissing([
             'participants',
-            'buyer.avatar',
-            'seller.avatar',
             'keys' => fn ($q) => $q->where('user_id', $user->id)->orderBy('version'),
         ]);
+        $this->loadOtherUsers($conversations, $user);
 
-        $unread = $this->unreadCounts($user, $conversations->modelKeys());
-        $cards = $this->latestCards($user, $conversations->modelKeys());
+        $ids = $conversations->modelKeys();
+        $unread = $this->unreadCounts($user, $ids);
+        $cards = $this->latestCards($user, $ids);
+        $messages = $this->latestVisibleMessages($user, $ids);
 
         foreach ($conversations as $conversation) {
             $conversation->setAttribute('unread_count', $unread[$conversation->id] ?? 0);
             // Read-only display data, like unread_count: never save a prepared conversation.
             $conversation->setAttribute('latest_card', $cards[$conversation->id] ?? null);
-            $conversation->setRelation('lastVisibleMessage', $this->lastVisibleMessage($conversation, $user));
+            $conversation->setRelation('lastVisibleMessage', $messages[$conversation->id] ?? null);
         }
 
         return $conversations;
+    }
+
+    /**
+     * Conversation details for the open thread (SP1, SP3; BE-6.2.2 / BE-6.2.3): both participants
+     * (reusing the query already loaded for message visibility), the other user with avatar and
+     * the user's locked keys. The inbox-only fields stay empty — `last_message` null, `latest_card`
+     * null, `unread_count` 0 — because the thread never reads them.
+     */
+    public function prepareForThread(Conversation $conversation, User $user): Conversation
+    {
+        $conversation->loadMissing([
+            'participants',
+            'keys' => fn ($q) => $q->where('user_id', $user->id)->orderBy('version'),
+        ]);
+        $this->loadOtherUsers(new Collection([$conversation]), $user);
+
+        return $conversation;
+    }
+
+    /**
+     * The other participant of each conversation (never my own side of the chat) with their avatar:
+     * one users query (+ one media query when an avatar is set) for any number of conversations.
+     * Attached to the `buyer` or `seller` relation ConversationResource reads.
+     */
+    private function loadOtherUsers(Collection $conversations, User $user): void
+    {
+        $others = User::query()
+            ->with('avatar')
+            ->whereIn('id', $conversations->map(fn (Conversation $c) => $c->otherParticipantId($user))->unique()->values()->all())
+            ->get()
+            ->keyBy('id');
+
+        foreach ($conversations as $conversation) {
+            $otherId = $conversation->otherParticipantId($user);
+            $conversation->setRelation($conversation->buyer_id === $user->id ? 'seller' : 'buyer', $others->get($otherId));
+        }
     }
 
     /** @return array<int, int> conversation id => unread count */
@@ -137,8 +181,9 @@ class InboxService
 
     /**
      * The latest listing card each conversation shows this user (BE-3.9, E22): the newest message
-     * with a card that they can still see and that wasn't deleted for everyone. Two queries for any
-     * number of conversations. The frontend skips sending a card that is already the latest one.
+     * with a card that they can still see and that wasn't deleted for everyone. One query for any
+     * number of conversations (BE-6.1.3). The frontend skips sending a card that is already the
+     * latest one.
      *
      * @return array<int, array{message_id: int, listing_type: string, listing_id: int}> conversation id => card
      */
@@ -153,18 +198,50 @@ class InboxService
             ->whereNotNull('messages.listing_type')
             ->whereNull('messages.deleted_for_everyone_at')
             ->groupBy('messages.conversation_id')
-            ->selectRaw('MAX(messages.id) as id')
-            ->pluck('id');
+            ->selectRaw('MAX(messages.id) as id');
 
         return DB::table('messages')
-            ->whereIn('id', $latestIds)
-            ->get(['id', 'conversation_id', 'listing_type', 'listing_id'])
+            ->joinSub($latestIds, 'latest', fn ($join) => $join->on('messages.id', '=', 'latest.id'))
+            ->get(['messages.id', 'messages.conversation_id', 'messages.listing_type', 'messages.listing_id'])
             ->mapWithKeys(fn ($row) => [(int) $row->conversation_id => [
                 'message_id' => (int) $row->id,
                 'listing_type' => $row->listing_type,
                 'listing_id' => (int) $row->listing_id,
             ]])
             ->all();
+    }
+
+    /**
+     * The contact list's preview line for each conversation: its newest visible, non-system
+     * message (BE-6.1.1). One ranked query plus one attachments load for any number of
+     * conversations. Deleted-for-everyone rows are kept (shown as deleted); `listing` is not
+     * loaded (so `card.available` stays null in the inbox, as before).
+     *
+     * @return array<int, Message> conversation id => message
+     */
+    public function latestVisibleMessages(User $user, array $conversationIds): array
+    {
+        if ($conversationIds === []) {
+            return [];
+        }
+
+        $ranked = $this->visibleRowsQuery($user->id)
+            ->whereIn('messages.conversation_id', $conversationIds)
+            ->where('messages.type', '<>', MessageType::SYSTEM->value)
+            ->select('messages.*')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY messages.conversation_id ORDER BY messages.id DESC) AS rn');
+
+        $rows = DB::query()->fromSub($ranked, 'ranked')->where('rn', 1)->get();
+
+        $messages = new Collection($rows->map(function ($row) {
+            $data = (array) $row;
+            unset($data['rn']);
+
+            return (new Message)->newFromBuilder($data);
+        })->all());
+        $messages->load('attachments');
+
+        return $messages->keyBy('conversation_id')->all();
     }
 
     private function unreadQuery(int $userId): QueryBuilder
@@ -189,7 +266,7 @@ class InboxService
                 ->where('message_hidden.user_id', $userId));
     }
 
-    /** The newest visible, non-system message (the contact list's preview line). */
+    /** The newest visible, non-system message of one conversation (the contact list's preview line). */
     private function lastVisibleMessage(Conversation $conversation, User $user): ?Message
     {
         return $this->visibleMessages($conversation, $user)

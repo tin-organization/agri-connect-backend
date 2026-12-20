@@ -56,11 +56,14 @@ class MessageResource extends JsonResource
                 'available' => $this->relationLoaded('listing') ? $this->listing !== null : null,
             ]) : null,
             'reply_to_message_id' => $this->reply_to_message_id,
-            'attachments' => $this->whenLoaded('attachments', fn () => $this->attachments->map(fn ($media) => [
-                'id' => $media->id,
-                'url' => $media->file_url,
-                'size' => $media->size,
-            ])->values()),
+            // Always an array (BE-6.3.3): pages only load `attachments` when a message can have files.
+            'attachments' => $this->relationLoaded('attachments')
+                ? $this->attachments->map(fn ($media) => [
+                    'id' => $media->id,
+                    'url' => $media->file_url,
+                    'size' => $media->size,
+                ])->values()->all()
+                : [],
             'edited' => $this->edited_at !== null,
             'edited_at' => $this->edited_at?->toIso8601String(),
             'deleted' => $this->deleted_for_everyone_at !== null,
