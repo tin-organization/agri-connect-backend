@@ -259,6 +259,28 @@ class User extends Authenticatable implements JWTSubject
         return $this->blocks()->pluck('blocked_id')->map(fn ($id) => (int) $id)->all();
     }
 
+    /** Blocked in either direction between me and $other (BE-5.3, decision BL1). */
+    public function isBlockedWith(User|int $other): bool
+    {
+        $id = $other instanceof User ? $other->id : $other;
+
+        return UserBlock::query()
+            ->where(fn ($query) => $query->where('blocker_id', $this->id)->where('blocked_id', $id))
+            ->orWhere(fn ($query) => $query->where('blocker_id', $id)->where('blocked_id', $this->id))
+            ->exists();
+    }
+
+    /**
+     * This user's content and contact are available to $viewer (BE-5.3, BL1/MOD4): neither of
+     * them is suspended and there is no block in either direction.
+     */
+    public function isContactableBy(User $viewer): bool
+    {
+        return ! $this->isSuspended()
+            && ! $viewer->isSuspended()
+            && ! $viewer->isBlockedWith($this);
+    }
+
     /** Moderation access (BE-5.1, backend plan §3.10, decision MOD3). */
     public function isAdmin(): bool
     {

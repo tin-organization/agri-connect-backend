@@ -47,6 +47,8 @@ class MessageService
             throw new MessagingException("You can't message yourself.", 422, 'CANNOT_MESSAGE_SELF');
         }
 
+        $this->assertCanMessage($sender, $seller);
+
         if (! $sender->currentKey()->exists()) {
             throw new MessagingException('Turn on chat first.', 409, 'OWN_CHAT_NOT_ENABLED');
         }
@@ -122,6 +124,7 @@ class MessageService
         ?int $replyToId = null,
     ): Message {
         $this->assertParticipant($conversation, $sender);
+        $this->assertCanMessage($sender, User::query()->find($conversation->otherParticipantId($sender)));
         $this->assertCurrentKeyVersion($conversation, (int) $content['key_version']);
 
         if ($listing && $listing->user_id !== $conversation->otherParticipantId($sender)) {
@@ -253,6 +256,25 @@ class MessageService
             );
         }
 
+        return $this->wipeContent($message);
+    }
+
+    /**
+     * Admin moderation wipe (BE-5.6, decision MOD4 `remove_content`): clears content, card, reply
+     * link and attachments and notifies both participants, with no sender or time-window check.
+     */
+    public function removeContent(Message $message): Message
+    {
+        if ($message->isDeletedForEveryone()) {
+            return $message;
+        }
+
+        return $this->wipeContent($message);
+    }
+
+    /** The shared "deleted for everyone" write: clear content/attachments, then broadcast. */
+    private function wipeContent(Message $message): Message
+    {
         $publicIds = DB::transaction(function () use ($message) {
             $attachments = $message->attachments()->get();
 
@@ -417,6 +439,17 @@ class MessageService
                 'CONVERSATION_EXISTS',
                 ['conversation_id' => $existing],
             );
+        }
+    }
+
+    /**
+     * One generic refusal for blocked (either direction) or suspended users (BE-5.3, BL1/MOD4):
+     * never says which, or who blocked whom. Existing chats stay readable; only sending stops.
+     */
+    private function assertCanMessage(User $sender, ?User $recipient): void
+    {
+        if (! $recipient || ! $recipient->isContactableBy($sender)) {
+            throw new MessagingException("You can't message this user right now.", 403, 'USER_UNAVAILABLE');
         }
     }
 

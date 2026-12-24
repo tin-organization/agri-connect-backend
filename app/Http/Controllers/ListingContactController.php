@@ -25,7 +25,8 @@ class ListingContactController extends Controller
 
         $seller = $listing->user;
 
-        if (! $seller?->phoneAvailableOnListings()) {
+        // Blocked either way or suspended (BE-5.3): same answer as a hidden phone (decision BL1/MOD4).
+        if (! $seller || ! $seller->isContactableBy(auth()->user()) || ! $seller->phoneAvailableOnListings()) {
             return $this->error("The seller doesn't show a phone number. Send them a message instead.", 404, [
                 'phone_available' => false,
             ]);

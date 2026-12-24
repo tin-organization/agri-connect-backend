@@ -57,6 +57,13 @@ class RouteServiceProvider extends ServiceProvider
                 ], 429));
         });
 
+        // Reports (BE-5.4, plan §3.10): per user; limit in config/moderation.php.
+        RateLimiter::for('reports', function (Request $request) {
+            return Limit::perHour(config('moderation.reports.per_hour'))
+                ->by('user:'.$request->user()?->id)
+                ->response(self::tooMany('You are reporting too often. Please try again later.'));
+        });
+
         // Messaging (BE-3.2.3, plan §3.10): per user; limits in config/messaging.php.
         RateLimiter::for('messages-send', function (Request $request) {
             return Limit::perMinute(config('messaging.rate_limits.messages_per_minute'))
