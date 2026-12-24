@@ -7,8 +7,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * A conversation as seen by the current user (plan §3.5, BE-3.5.12).
- * Prepare it with InboxService::prepare() (participants, both users with avatars, the user's
- * keys, `unread_count`, `latest_card`, `lastVisibleMessage`).
+ * Prepare it with InboxService::prepare() (participants, the other user with avatar, the user's
+ * keys, `unread_count`, `latest_card`, `lastVisibleMessage`). The thread's folded `conversation`
+ * (BE-6.2, SP1/SP3) uses InboxService::prepareForThread() instead: participants, the other user
+ * with avatar and the keys only, so `last_message`, `latest_card` and `unread_count` stay
+ * null / null / 0 there.
  *
  * `keys` are only the current user's locked conversation keys, one per version.
  * `other_user.online` is a boolean; the exact last-active time is never returned.

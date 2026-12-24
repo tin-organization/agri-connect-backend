@@ -155,8 +155,8 @@ class LatestCardTest extends TestCase
         $this->assertSame($this->expected($again, $rice), $this->latestCard($seller, $conversation));
     }
 
-    /** 3.9.2: the contact list doesn't add a query per chat for the latest card. */
-    public function test_latest_cards_for_many_chats_take_two_queries(): void
+    /** 3.9.2, BE-6.1.3: the contact list doesn't add a query per chat for the latest card. */
+    public function test_latest_cards_for_many_chats_take_one_query(): void
     {
         $buyer = $this->chatUser();
         $ids = [];
@@ -172,7 +172,7 @@ class LatestCardTest extends TestCase
         DB::disableQueryLog();
 
         $this->assertCount(4, $cards);
-        $this->assertSame(2, $queries);
+        $this->assertSame(1, $queries);
         $this->assertSame([], app(InboxService::class)->latestCards($buyer, []));
     }
 }
