@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * For public routes that answer differently to a logged-in user (e.g. `is_owner` on listings).
- * Never rejects a request: a missing, invalid, expired or pre-password-reset token is
+ * Never rejects a request: a missing, invalid, expired, pre-password-reset or suspended token is
  * treated as a guest. A valid token logs the user in for this request, the same way
  * `user.jwt` does, so `auth()->id()` / `$request->user()` work.
  */
@@ -23,7 +23,10 @@ class OptionalUserJWTMiddleware
 
         try {
             $user = JWTAuth::parseToken()->authenticate();
-            $stale = $user && $user->passwordChangedSince((int) JWTAuth::getPayload()->get('iat'));
+            $stale = $user && (
+                $user->passwordChangedSince((int) JWTAuth::getPayload()->get('iat'))
+                || $user->isSuspended()
+            );
         } catch (\Exception $e) {
             $user = null;
             $stale = false;

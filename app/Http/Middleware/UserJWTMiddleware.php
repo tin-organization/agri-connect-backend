@@ -25,6 +25,16 @@ class UserJWTMiddleware implements AuthenticatesRequests
                 return response()->json(['error' => 'User not found'], 404);
             }
 
+            // Decision MOD4 (BE-5.1): a suspended account can't use its existing tokens.
+            if ($user->isSuspended()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Your account has been suspended.',
+                    'message' => 'Your account has been suspended.',
+                    'code' => 'ACCOUNT_SUSPENDED',
+                ], 403);
+            }
+
             // Decision Q8: a password reset ends every login made before it.
             if ($user->passwordChangedSince((int) JWTAuth::getPayload()->get('iat'))) {
                 return response()->json([

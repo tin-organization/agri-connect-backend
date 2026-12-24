@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use App\Support\ListingTypes;
 use App\Support\Nid;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,13 +15,17 @@ class User extends Authenticatable implements JWTSubject
     use HasFactory, Notifiable;
 
 
+    protected $attributes = [
+        'role' => 'user',
+    ];
+
     protected $fillable = [
         'name',
         'email',
         'password',
         // The NID is never mass assigned: use setNid() (BE-1.2).
         // Profile fields the user edits (BE-1.1). System-set columns
-        // (avatar_media_id, phone_verified_at, profile_completed_at)
+        // (avatar_media_id, phone_verified_at, profile_completed_at, role, suspended_at)
         // are deliberately not mass assignable.
         'phone',
         'division',
@@ -50,6 +55,9 @@ class User extends Authenticatable implements JWTSubject
         'address_line',
         // Online status shows only `online` (BE-3.6), never the time.
         'last_active_at',
+        // Moderation fields (BE-5.1): not part of user payloads.
+        'role',
+        'suspended_at',
     ];
 
     protected $casts = [
@@ -60,6 +68,8 @@ class User extends Authenticatable implements JWTSubject
         'last_active_at' => 'datetime',
         'show_phone_on_listings' => 'boolean',
         'nid_encrypted' => 'encrypted',
+        'role' => UserRole::class,
+        'suspended_at' => 'datetime',
     ];
 
     // Required by JWT
@@ -206,5 +216,58 @@ class User extends Authenticatable implements JWTSubject
     public function keyBackup()
     {
         return $this->hasOne(KeyBackup::class);
+    }
+
+    /** Users I blocked (BE-5.2, decision BL1). */
+    public function blocks()
+    {
+        return $this->hasMany(UserBlock::class, 'blocker_id');
+    }
+
+    /** Users who blocked me. */
+    public function blockedBy()
+    {
+        return $this->hasMany(UserBlock::class, 'blocked_id');
+    }
+
+    /** The users I blocked, with `pivot->created_at` = when I blocked them. */
+    public function blockedUsers()
+    {
+        return $this->belongsToMany(User::class, 'user_blocks', 'blocker_id', 'blocked_id')
+            ->withPivot('created_at');
+    }
+
+    /** Did I block $user? */
+    public function hasBlocked(User|int $user): bool
+    {
+        $id = $user instanceof User ? $user->id : $user;
+
+        return $this->blocks()->where('blocked_id', $id)->exists();
+    }
+
+    /** Did $user block me? */
+    public function isBlockedBy(User|int $user): bool
+    {
+        $id = $user instanceof User ? $user->id : $user;
+
+        return $this->blockedBy()->where('blocker_id', $id)->exists();
+    }
+
+    /** @return list<int> ids of the users I blocked */
+    public function blockedUserIds(): array
+    {
+        return $this->blocks()->pluck('blocked_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** Moderation access (BE-5.1, backend plan §3.10, decision MOD3). */
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::ADMIN;
+    }
+
+    /** Suspended accounts are refused at login and on existing tokens (BE-5.1, decision MOD4). */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
     }
 }

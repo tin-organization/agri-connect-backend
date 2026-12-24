@@ -7,6 +7,7 @@ use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Message;
 use App\Models\User;
+use App\Models\UserBlock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -128,8 +129,16 @@ class InboxService
      */
     private function loadOtherUsers(Collection $conversations, User $user): void
     {
+        // `blocked_by_me` (BE-5.2, BL1) comes from a subquery in the same users query: no extra
+        // round trip, and never from a per-user lookup in ConversationResource.
         $others = User::query()
             ->with('avatar')
+            ->addSelect(['blocked_by_me' => UserBlock::query()
+                ->selectRaw('1')
+                ->whereColumn('user_blocks.blocked_id', 'users.id')
+                ->where('user_blocks.blocker_id', $user->id)
+                ->limit(1),
+            ])
             ->whereIn('id', $conversations->map(fn (Conversation $c) => $c->otherParticipantId($user))->unique()->values()->all())
             ->get()
             ->keyBy('id');

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserRole;
 use App\Models\User;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -41,6 +42,22 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /** A suspended account (BE-5.1, decision MOD4). */
+    public function suspended(): static
+    {
+        return $this->state(fn () => [
+            'suspended_at' => now(),
+        ]);
+    }
+
+    /** A user with the `admin` role (BE-5.1, decision MOD3). */
+    public function admin(): static
+    {
+        return $this->state(fn () => [
+            'role' => UserRole::ADMIN->value,
         ]);
     }
 
