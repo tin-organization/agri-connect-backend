@@ -74,6 +74,8 @@ class Kernel extends HttpKernel
         'user.jwt.optional' => \App\Http\Middleware\OptionalUserJWTMiddleware::class,
         // After user.jwt: 403 PROFILE_INCOMPLETE until the required profile fields are filled (BE-1.4)
         'profile.complete' => \App\Http\Middleware\EnsureProfileComplete::class,
+        // After user.jwt: 403 FORBIDDEN unless the user has the `admin` role (BE-5.1, decision MOD3)
+        'admin' => \App\Http\Middleware\EnsureAdmin::class,
         'produce_availability' => \App\Http\Middleware\ProduceAvailabilityMiddleware::class,
         'produce_location' => \App\Http\Middleware\ProduceLocationMiddleware::class,
     ];

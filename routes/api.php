@@ -30,6 +30,7 @@ require __DIR__.'/equipment.php';
 require __DIR__.'/listings.php';
 require __DIR__.'/meta.php';
 require __DIR__.'/messaging.php';
+require __DIR__.'/moderation.php';
 
 
 

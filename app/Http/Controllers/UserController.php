@@ -40,6 +40,17 @@ class UserController extends Controller
         }
 
         $user = auth()->user();
+
+        // Decision MOD4 (BE-5.1): suspended accounts cannot log in; old tokens are refused by UserJWTMiddleware.
+        if ($user->isSuspended()) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Your account has been suspended.',
+                'message' => 'Your account has been suspended.',
+                'code' => 'ACCOUNT_SUSPENDED',
+            ], 403);
+        }
+
         return response()->json([
             'message' => 'Login successful',
             'token'   => $token,

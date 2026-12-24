@@ -29,8 +29,10 @@ class ConversationResource extends JsonResource
         return [
             'id' => $this->id,
             'role' => $this->buyer_id === $me ? 'buying' : 'selling',
+            // Not in UserPublicResource (avoids N+1 on feeds); only for the chat's other person.
             'other_user' => $other ? array_merge((new UserPublicResource($other))->resolve($request), [
                 'online' => $other->isOnline(),
+                'blocked_by_me' => (bool) ($other->blocked_by_me ?? false),
             ]) : null,
             'last_message' => $this->relationLoaded('lastVisibleMessage') && $this->lastVisibleMessage
                 ? new MessageResource($this->lastVisibleMessage)
