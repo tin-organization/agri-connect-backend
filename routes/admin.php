@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminActionController;
 use App\Http\Controllers\AdminContactRevealController;
 use App\Http\Controllers\AdminContentController;
 use App\Http\Controllers\AdminStatsController;
@@ -29,4 +30,7 @@ Route::middleware(['user.jwt', 'admin'])->prefix('admin')->group(function () {
     // Contact reveals: reveal log list + period top viewers/sellers summary (BE-9.5).
     Route::get('/contact-reveals', [AdminContactRevealController::class, 'index']);
     Route::get('/contact-reveals/summary', [AdminContactRevealController::class, 'summary']);
+
+    // Audit log: read-only list of direct admin actions (BE-9.6).
+    Route::get('/actions', [AdminActionController::class, 'index']);
 });
