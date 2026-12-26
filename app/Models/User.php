@@ -281,6 +281,48 @@ class User extends Authenticatable implements JWTSubject
             && ! $viewer->isBlockedWith($this);
     }
 
+    /** Phone reveals of this user's listings (seller) (BE-9.1, decision AD5). */
+    public function contactRevealsReceived()
+    {
+        return $this->hasMany(ContactReveal::class, 'seller_id');
+    }
+
+    /** Produce listings the user owns (admin user counts, BE-9.1). */
+    public function produces()
+    {
+        return $this->hasMany(Produce::class);
+    }
+
+    /** Equipment listings the user owns (admin user counts, BE-9.1). */
+    public function equipment()
+    {
+        return $this->hasMany(Equipment::class);
+    }
+
+    /** Blog posts the user wrote (admin user counts, BE-9.1). */
+    public function blogs()
+    {
+        return $this->hasMany(Blog::class);
+    }
+
+    /** Reports the user filed (admin user counts, BE-9.1). */
+    public function reportsFiled()
+    {
+        return $this->hasMany(Report::class, 'reporter_id');
+    }
+
+    /** Reports about the user (admin user counts, BE-9.1). */
+    public function reportsAgainst()
+    {
+        return $this->hasMany(Report::class, 'reported_user_id');
+    }
+
+    /** Phone reveals this user saw as the viewer (BE-9.1, decision AD5). */
+    public function contactRevealsGiven()
+    {
+        return $this->hasMany(ContactReveal::class, 'viewer_id');
+    }
+
     /** Moderation access (BE-5.1, backend plan §3.10, decision MOD3). */
     public function isAdmin(): bool
     {

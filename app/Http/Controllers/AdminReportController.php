@@ -8,6 +8,7 @@ use App\Http\Requests\Moderation\ListAdminReportsRequest;
 use App\Http\Resources\AdminReportResource;
 use App\Http\Resources\AdminReportSummaryResource;
 use App\Models\Report;
+use App\Services\Moderation\RelatedReportCounter;
 use App\Services\Moderation\ReportDecisionService;
 use App\Services\Moderation\ReportService;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ use Illuminate\Http\JsonResponse;
 class AdminReportController extends Controller
 {
     /** GET /api/admin/reports?status=&type=&verdict=&per_page=&page= */
-    public function index(ListAdminReportsRequest $request): JsonResponse
+    public function index(ListAdminReportsRequest $request, RelatedReportCounter $relatedReports): JsonResponse
     {
         $default = (int) config('moderation.admin_reports.per_page');
         $max = (int) config('moderation.admin_reports.max_per_page');
@@ -42,7 +43,7 @@ class AdminReportController extends Controller
         }
 
         $reports = $query->paginate($perPage, ['*'], 'page', $page);
-        $this->attachRelatedCounts($reports->getCollection());
+        $relatedReports->attach($reports->getCollection());
 
         return response()->json([
             'success' => true,
@@ -108,34 +109,6 @@ class AdminReportController extends Controller
             ->count());
 
         return $report;
-    }
-
-    /** Adds `related_count` (reports on the same target) to every row of a page in one query. */
-    private function attachRelatedCounts($reports): void
-    {
-        if ($reports->isEmpty()) {
-            return;
-        }
-
-        $counts = Report::query()
-            ->selectRaw('reportable_type, reportable_id, COUNT(*) as total')
-            ->where(function ($query) use ($reports) {
-                foreach ($reports as $report) {
-                    $query->orWhere(function ($pair) use ($report) {
-                        $pair->where('reportable_type', $report->reportable_type)
-                            ->where('reportable_id', $report->reportable_id);
-                    });
-                }
-            })
-            ->groupBy('reportable_type', 'reportable_id')
-            ->get()
-            ->mapWithKeys(fn ($row) => [
-                $row->reportable_type.':'.$row->reportable_id => (int) $row->total,
-            ]);
-
-        foreach ($reports as $report) {
-            $report->setAttribute('related_count', $counts[$report->reportable_type.':'.$report->reportable_id] ?? 0);
-        }
     }
 
     private function notFound(): ModerationException

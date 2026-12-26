@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ContactReveal;
 use App\Support\ListingTypes;
 use Illuminate\Http\JsonResponse;
 
@@ -31,6 +32,15 @@ class ListingContactController extends Controller
                 'phone_available' => false,
             ]);
         }
+
+        // BE-9.5 (backend plan §3.15, decision AD5): one row per successful reveal only; no
+        // phone number is stored, and repeated successful reveals each add a row.
+        ContactReveal::create([
+            'viewer_id' => auth()->id(),
+            'seller_id' => $seller->id,
+            'listing_type' => $type,
+            'listing_id' => $listing->id,
+        ]);
 
         return response()->json([
             'success' => true,

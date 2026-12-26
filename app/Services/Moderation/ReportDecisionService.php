@@ -7,15 +7,12 @@ use App\Enums\ReportStatus;
 use App\Enums\ReportTarget;
 use App\Exceptions\ModerationException;
 use App\Mail\UserWarnedMail;
-use App\Models\Blog;
-use App\Models\Equipment;
 use App\Models\Message;
-use App\Models\Produce;
 use App\Models\Report;
 use App\Models\User;
+use App\Services\ContentRemovalService;
 use App\Services\Messaging\MessageService;
 use Carbon\CarbonInterface;
-use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -33,8 +30,10 @@ use Throwable;
  */
 class ReportDecisionService
 {
-    public function __construct(private readonly MessageService $messages)
-    {
+    public function __construct(
+        private readonly MessageService $messages,
+        private readonly ContentRemovalService $content,
+    ) {
     }
 
     /** @param array{decision: string, note?: string|null} $data */
@@ -72,7 +71,7 @@ class ReportDecisionService
             }
 
             if ($decision === ReportDecision::REMOVE_CONTENT && $fresh->reportable_type !== ReportTarget::MESSAGE->value) {
-                $cloudinaryPublicId = $this->deleteListingOrBlog($fresh);
+                $cloudinaryPublicId = $this->content->remove($fresh->reportable_type, (int) $fresh->reportable_id);
             }
 
             if ($decision === ReportDecision::SUSPEND_USER) {
@@ -91,14 +90,7 @@ class ReportDecisionService
         });
 
         if ($cloudinaryPublicId !== null) {
-            try {
-                Cloudinary::destroy($cloudinaryPublicId);
-            } catch (Throwable $e) {
-                Log::warning('Could not delete a removed blog image from Cloudinary', [
-                    'report_id' => $report->id,
-                    'error' => $e->getMessage(),
-                ]);
-            }
+            $this->content->destroyBlogImage($cloudinaryPublicId, ['report_id' => $report->id]);
         }
 
         if ($decision === ReportDecision::WARN_USER) {
@@ -106,37 +98,6 @@ class ReportDecisionService
         }
 
         return $report->fresh();
-    }
-
-    /** Deletes the reported listing/blog row. Returns the blog image public id to remove after commit. */
-    private function deleteListingOrBlog(Report $report): ?string
-    {
-        if ($report->reportable_type === ReportTarget::PRODUCE->value) {
-            Produce::query()->find($report->reportable_id)?->delete();
-
-            return null;
-        }
-
-        if ($report->reportable_type === ReportTarget::EQUIPMENT->value) {
-            Equipment::query()->find($report->reportable_id)?->delete();
-
-            return null;
-        }
-
-        if ($report->reportable_type === ReportTarget::BLOG->value) {
-            $blog = Blog::query()->find($report->reportable_id);
-
-            if (! $blog) {
-                return null;
-            }
-
-            $publicId = $blog->public_id;
-            $blog->delete();
-
-            return $publicId;
-        }
-
-        return null;
     }
 
     private function suspendReportedUser(Report $report, User $admin, CarbonInterface $decidedAt, ?string $note): void

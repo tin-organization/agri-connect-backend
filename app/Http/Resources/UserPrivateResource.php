@@ -31,6 +31,8 @@ class UserPrivateResource extends JsonResource
             'show_phone_on_listings' => (bool) $this->show_phone_on_listings,
             'profile_complete' => $this->isProfileComplete(),
             'missing_fields' => $this->missingProfileFields(),
+            // Admin panel access (BE-9.1, decision AD1): own payload only; `role` stays hidden.
+            'is_admin' => $this->isAdmin(),
             'created_at' => $this->created_at,
         ];
     }
